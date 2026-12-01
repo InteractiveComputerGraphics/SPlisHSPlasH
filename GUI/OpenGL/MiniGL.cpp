@@ -40,6 +40,12 @@ Real MiniGL::m_devicePixelRatio = 1.0;
 Quaternionr MiniGL::m_rotation;
 Real MiniGL::m_zoom = 1.0;
 Vector3r MiniGL::m_translation;
+Vector3r MiniGL::m_rotationCenter = Vector3r::Zero();
+bool MiniGL::m_cameraAnimActive = false;
+Vector3r MiniGL::m_cameraAnimStart = Vector3r::Zero();
+Vector3r MiniGL::m_cameraAnimTarget = Vector3r::Zero();
+double MiniGL::m_cameraAnimStartTime = 0.0;
+double MiniGL::m_cameraAnimDuration = 0.4;
 Real MiniGL::movespeed = 1.0;
 Real MiniGL::turnspeed = 0.01;
 int MiniGL::mouse_button = -1;
@@ -340,6 +346,32 @@ void MiniGL::drawTetrahedron(const Vector3r &a, const Vector3r &b, const Vector3
 	drawTriangle(b, c, d, normal4, color);
 }
 
+// draw lines with a constant color (mode: GL_LINE_STRIP or GL_LINES)
+void MiniGL::drawLinesInternal(const std::vector<Vector3r> &points, const float * const color, const GLenum mode)
+{
+	if (points.size() < 2)
+		return;
+	Vector3f diffcolor(color);
+	Vector3f speccolor(1.0, 1.0, 1.0);
+
+	enableShader(diffcolor, diffcolor, speccolor, 100.0);
+	glUniform1i(m_shader.getUniform("lighting"), GL_FALSE);
+	supplyVertices(0, static_cast<unsigned int>(points.size()), &points[0](0));
+	glDrawArrays(mode, 0, static_cast<GLsizei>(points.size()));
+	glDisableVertexAttribArray(0);
+	disableShader();
+}
+
+void MiniGL::drawPolyline(const std::vector<Vector3r> &points, const float * const color)
+{
+	drawLinesInternal(points, color, GL_LINE_STRIP);
+}
+
+void MiniGL::drawLines(const std::vector<Vector3r> &points, const float * const color)
+{
+	drawLinesInternal(points, color, GL_LINES);
+}
+
 void MiniGL::drawGrid_xz(float *color)
 {
 	Vector3f diffcolor(color);
@@ -437,6 +469,10 @@ void MiniGL::setViewport(float pfovy, float pznear, float pzfar, const Vector3r 
 
 	m_zoom = scale[0];
 	m_rotation = Quaternionr(rot);
+
+	// the translation above was computed for a rotation center in the origin
+	m_rotationCenter.setZero();
+	m_cameraAnimActive = false;
 }
 
 void MiniGL::setViewport(float pfovy, float pznear, float pzfar)
@@ -700,16 +736,90 @@ void MiniGL::viewport ()
 	glViewport (0, 0, m_width, m_height);
 	setProjectionMatrix (m_width, m_height);
 
-	Matrix3r rot;
-	rot = m_rotation.toRotationMatrix();
+	// smooth camera movement (see focusOn())
+	if (m_cameraAnimActive)
+	{
+		double s = (glfwGetTime() - m_cameraAnimStartTime) / m_cameraAnimDuration;
+		if (s >= 1.0)
+		{
+			s = 1.0;
+			m_cameraAnimActive = false;
+		}
+		const Real w = static_cast<Real>(s * s * (3.0 - 2.0 * s));		// smoothstep
+		m_translation = (static_cast<Real>(1.0) - w) * m_cameraAnimStart + w * m_cameraAnimTarget;
+	}
+
+	updateModelviewMatrix();
+}
+
+void MiniGL::updateModelviewMatrix()
+{
+	// x_eye = R (x - c) + t
 	Matrix4r& transform = m_modelview_matrix;
 	transform.setIdentity();
-	Vector3r scale(m_zoom, m_zoom, m_zoom);
-	transform.block<3,3>(0,0) = rot;
-	transform.block<3,1>(0,3) = m_translation;
-	transform(0,0) *= scale[0];
-	transform(1,1) *= scale[1];
-	transform(2,2) *= scale[2];
+	transform.block<3,3>(0,0) = getViewRotation();
+	transform.block<3,1>(0,3) = m_translation - transform.block<3,3>(0,0) * m_rotationCenter;
+}
+
+Matrix3r MiniGL::getViewRotation()
+{
+	Matrix3r rot = m_rotation.toRotationMatrix();
+	rot(0,0) *= m_zoom;
+	rot(1,1) *= m_zoom;
+	rot(2,2) *= m_zoom;
+	return rot;
+}
+
+void MiniGL::setRotationCenter(const Vector3r &center, const bool keepView)
+{
+	// x_eye = R (x - c_old) + t_old = R (x - c_new) + t_new  =>  t_new = t_old + R (c_new - c_old)
+	if (keepView)
+	{
+		const Vector3r offset = getViewRotation() * (center - m_rotationCenter);
+		m_translation += offset;
+		m_cameraAnimStart += offset;
+		m_cameraAnimTarget += offset;
+	}
+	m_rotationCenter = center;
+	// update the matrix immediately so that the change is visible in the current frame
+	updateModelviewMatrix();
+}
+
+void MiniGL::focusOn(const Vector3r &center, const Real distance, const bool animate)
+{
+	// change the rotation center without changing the view
+	setRotationCenter(center, true);
+
+	// with t = (0, 0, -distance) the center is in the middle of the screen
+	// in front of the camera, since x_eye = R (c - c) + t = t
+	const Vector3r target(0.0, 0.0, -distance);
+	if (animate)
+	{
+		m_cameraAnimStart = m_translation;
+		m_cameraAnimTarget = target;
+		m_cameraAnimStartTime = glfwGetTime();
+		m_cameraAnimActive = true;
+	}
+	else
+	{
+		m_translation = target;
+		m_cameraAnimActive = false;
+		updateModelviewMatrix();
+	}
+}
+
+void MiniGL::focusOnSphere(const Vector3r &center, const Real radius, const Real minDistance, const bool animate)
+{
+	// distance so that the sphere (plus 50% margin) fits into the vertical field of view
+	const Real halfFovy = static_cast<Real>(0.5 * fovy * M_PI / 180.0);
+	Real distance = static_cast<Real>(1.5) * radius / tan(halfFovy);
+	// note: no std::max here since windows.h (without NOMINMAX) defines a max macro
+	if (distance < minDistance)
+		distance = minDistance;
+	const Real minDistNear = static_cast<Real>(2.0) * static_cast<Real>(znear);
+	if (distance < minDistNear)
+		distance = minDistNear;
+	focusOn(center, distance, animate);
 }
 
 void MiniGL::initLights ()
@@ -840,6 +950,8 @@ void MiniGL::supplyIndices(GLuint vbo, unsigned int n, const unsigned int* data)
 
 void MiniGL::move(Real x, Real y, Real z)
 {
+	// user interaction stops a running camera animation
+	m_cameraAnimActive = false;
 	m_translation[0] += x;
 	m_translation[1] += y;
 	m_translation[2] += z;
@@ -891,7 +1003,14 @@ void MiniGL::mousePress(GLFWwindow* window, int button, int action, int mods)
 			{
 				if (m_selectionStart[0] != -1)
 				{
-					const Vector2i pos(mouse_pos_x_old, mouse_pos_y_old);
+					Vector2i pos(mouse_pos_x_old, mouse_pos_y_old);
+					// If the mouse (almost) did not move between press and release,
+					// interpret it as a single click: end == start signals a single
+					// particle selection to the selection function.
+					const int clickTolerance = 2;
+					if ((std::abs(pos[0] - m_selectionStart[0]) <= clickTolerance) &&
+						(std::abs(pos[1] - m_selectionStart[1]) <= clickTolerance))
+						pos = m_selectionStart;
 					selectionfunc(m_selectionStart, pos, selectionfuncClientData);
 				}
 				m_selectionStart = Vector2i(-1, -1);

@@ -459,7 +459,7 @@ void Elasticity_Peer2018::computeRHS(VectorXr & rhs)
 
 				const Vector3f8 xj_xi = xj_avx - xi_avx;
 				const Vector3f8 xi_xj_0 = xi0_avx - xj0_avx;
-				const Vector3f8 correctedRotatedKernel = RLi * CubicKernel_AVX::gradW(xi_xj_0);
+				const Vector3f8 correctedRotatedKernel = RLi * sim->gradW(xi_xj_0);
 
 				Matrix3f8 dyad;
 				dyadicProduct((xj_xi - Ri * (xj0_avx - xi0_avx)), correctedRotatedKernel, dyad);
@@ -533,7 +533,7 @@ void Elasticity_Peer2018::computeRHS(VectorXr & rhs)
 					const Vector3f8 xj0_avx = convertVec_zero(&m_initialNeighbors[i0][j], &model->getPosition0(0), count);
 					const Scalarf8 Vj0_avx = convert_zero(&indices[0], &m_restVolumes[0], count);
 					const Vector3f8 xi_xj_0 = xi0_avx - xj0_avx;
-					const Vector3f8 gradW = CubicKernel_AVX::gradW(xi_xj_0);
+					const Vector3f8 gradW = sim->gradW(xi_xj_0);
 					const Vector3f8 correctedRotatedKernel_i = RLi * gradW;
 					const Vector3f8 correctedRotatedKernel_j = RLj * gradW;
 
@@ -651,7 +651,7 @@ void Elasticity_Peer2018::matrixVecProd(const Real* vec, Real *result, void *use
 				const Scalarf8 Vj0_avx = convert_zero(&indices[0], &restVolumes[0], count);
 				const Vector3f8 pj_pi = pj_avx - pi_avx;
 				const Vector3f8 xi_xj_0 = xi0_avx - xj0_avx;
-				const Vector3f8 correctedRotatedKernel = RLi * CubicKernel_AVX::gradW(xi_xj_0);
+				const Vector3f8 correctedRotatedKernel = RLi * sim->gradW(xi_xj_0);
 
 				Matrix3f8 dyad;
 				dyadicProduct(pj_pi, correctedRotatedKernel, dyad);
@@ -718,7 +718,7 @@ void Elasticity_Peer2018::matrixVecProd(const Real* vec, Real *result, void *use
 					const Vector3f8 xj0_avx = convertVec_zero(&initialNeighbors[i0][j], &model->getPosition0(0), count);
 					const Scalarf8 Vj0_avx = convert_zero(&indices[0], &restVolumes[0], count);
 					const Vector3f8 xi_xj_0 = xi0_avx - xj0_avx;
-					const Vector3f8 gradW = CubicKernel_AVX::gradW(xi_xj_0);
+					const Vector3f8 gradW = sim->gradW(xi_xj_0);
 					const Vector3f8 correctedRotatedKernel_i = RLi * gradW;
 					const Vector3f8 correctedRotatedKernel_j = RLj * gradW;
 					

@@ -4,8 +4,8 @@
 #include "common.h"
 
 #include <pybind11/pybind11.h>
-#include <SPlisHSPlasH/WCSPH/SimulationDataWCSPH.h>
-#include <SPlisHSPlasH/WCSPH/TimeStepWCSPH.h>
+#include <SPlisHSPlasH/Pressure/WCSPH/SimulationDataWCSPH.h>
+#include <SPlisHSPlasH/Pressure/WCSPH/TimeStepWCSPH.h>
 
 namespace py = pybind11;
 

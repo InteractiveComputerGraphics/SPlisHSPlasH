@@ -1211,7 +1211,7 @@ void Elasticity_Kee2023::precomputeValues()
 
 			const Scalarf8 Vj_avx = convert_zero(nIndices, &m_restVolumes[0], count);
 			const Vector3f8 xj0_avx = convertVec_zero(&m_initialNeighbors[i0][j], &m_model->getPosition0(0), count);
-			const Vector3f8 gradW_avx = CubicKernel_AVX::gradW(xi0_avx - xj0_avx);
+			const Vector3f8 gradW_avx = sim->gradW(xi0_avx - xj0_avx);
 			m_precomp_V_gradW8[base8 + idx] = gradW_avx * Vj_avx;
 			idx++;
 		}

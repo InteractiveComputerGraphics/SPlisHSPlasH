@@ -14,7 +14,7 @@ def main():
 	
 	# 75 -> 'k', 0 -> no modifier
 	gui.addKeyFunc(75, 0 , key_callback)
-	base.setTimeStepCB(time_step_callback)
+	base.addTimeStepCB(time_step_callback)
 	
 	base.run()
 

@@ -86,7 +86,9 @@ namespace SPH
 		char **m_argv;
 		std::string m_windowName;
 		std::vector<std::string> m_paramTokens;
-		std::function<void()> m_timeStepCB;
+		/** Callbacks which are called after each simulation step (ID, function). */
+		std::vector<std::pair<unsigned int, std::function<void()>>> m_timeStepCBs;
+		unsigned int m_nextTimeStepCBId;
 		std::function<void()> m_resetCB;
 		std::vector<std::vector<float>> m_scalarField;
 		std::vector<Exporter> m_particleExporters;
@@ -108,10 +110,11 @@ namespace SPH
 		void setCommandLineParameter();
 		void setCommandLineParameter(GenParam::ParameterObject *paramObj);
 
+	public:
+		/** File dialogs (only available if USE_NFD_FILE_DIALOG is defined, otherwise an empty string is returned). */
 		std::string openFileDialog(const std::string& defaultPath, const std::string filterName, const std::string fileFilter);
 		std::string saveFileDialog(const std::string& defaultPath, const std::string& defaultName, const std::string filterName, const std::string fileFilter);
 
-	public:
 		static int PAUSE;
 		static int PAUSE_AT;
 		static int STOP_AT;
@@ -160,7 +163,16 @@ namespace SPH
 		void timeStep();
 		bool timeStepNoGUI();
 
-		void setTimeStepCB(std::function<void()> const& callBackFct) { m_timeStepCB = callBackFct; }
+		/** Register a callback function which is called after each simulation step.
+		 * Multiple callbacks can be registered, they are called in the order of registration.
+		 * Returns an ID which can be used to remove the callback again. */
+		unsigned int addTimeStepCB(std::function<void()> const& callBackFct);
+		/** Remove the time step callback with the given ID. */
+		void removeTimeStepCB(const unsigned int id);
+		/** Remove all time step callbacks. */
+		void clearTimeStepCBs() { m_timeStepCBs.clear(); }
+		/** Call all registered time step callbacks. */
+		void callTimeStepCBs();
 		void setResetCB(std::function<void()> const& callBackFct) { m_resetCB = callBackFct; }
 
 		static void particleInfo(std::vector<std::vector<unsigned int>> &particles);

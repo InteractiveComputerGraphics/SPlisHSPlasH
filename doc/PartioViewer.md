@@ -39,13 +39,24 @@ Note: To generate videos you must tell PartioViewer where it can find the ffmpeg
 
 #### Hotkeys
 
-* Space: pause/contiunue simulation
-* r: reset simulation
+* Space: pause/continue playback
+* r: reset (go to the first frame)
 * w: wireframe rendering of meshes
-* i: print all field information of the selected particles to the console
+* m: recompute min and max values for color-coding the color field
+* i: print all field information of the selected particles to the log
+* f: focus the camera on the selected particles (the camera rotates around them)
+* Shift+f: reset the rotation center of the camera to the origin
 * s: save current frame as jpg image
 * v: generate video 
 * j: generate image sequence
-* +: step to next frame
-* -: step to previous frame
+* \+ (numeric keypad): step to next frame
+* \- (numeric keypad): step to previous frame
 * ESC: exit
+
+#### Selection and camera
+
+Particles are selected with the left mouse button: a click selects the particle under the mouse cursor which is nearest to the camera, dragging a rectangle selects all particles inside the rectangle. Particles which are hidden by the plane (option *Use plane*) cannot be selected. The buttons *Select max.* and *Select min.* next to *Rescale* select the (visible) particle with the maximum/minimum value of the color field. 
+
+If the partio files contain the attribute "id", the selection is tracked by the particle IDs, i.e., the same particles stay selected when playing a sequence. Particles which do not exist in a frame are removed from the selection.
+
+In the section *Camera* of the tab *Visualization*, the camera can focus on the selected particles (*Focus on selection*, key f), the rotation center can be reset to the origin (*Reset center*, Shift+f) and the camera can follow the selected particles while a sequence is played (*Follow selection*). The camera controls are the same as in the simulator (see [Simulator GUI](simulator_gui.md)).

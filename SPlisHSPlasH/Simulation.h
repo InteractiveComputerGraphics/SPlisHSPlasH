@@ -305,6 +305,10 @@ namespace SPH
 		Real m_W_zero;
 		Real(*m_kernelFct)(const Vector3r &);
 		Vector3r(*m_gradKernelFct)(const Vector3r &r);
+#ifdef USE_AVX
+		Scalarf8(*m_kernelFct_avx)(const Vector3f8&);
+		Vector3f8(*m_gradKernelFct_avx)(const Vector3f8& r);
+#endif
 		SimulationMethods m_simulationMethod;
 		TimeStep *m_timeStep;
 		Vector3r m_gravitation;
@@ -403,6 +407,10 @@ namespace SPH
 		FORCE_INLINE Real W_zero() const { return m_W_zero; }
 		FORCE_INLINE Real W(const Vector3r &r) const { return m_kernelFct(r); }
 		FORCE_INLINE Vector3r gradW(const Vector3r &r) { return m_gradKernelFct(r); }
+#ifdef USE_AVX
+		FORCE_INLINE Scalarf8 W(const Vector3f8& r) const { return m_kernelFct_avx(r); }
+		FORCE_INLINE Vector3f8 gradW(const Vector3f8& r) { return m_gradKernelFct_avx(r); }
+#endif
 
 		int getSimulationMethod() const { return static_cast<int>(m_simulationMethod); }
 		void setSimulationMethod(const int val);

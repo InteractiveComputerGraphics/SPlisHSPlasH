@@ -89,7 +89,7 @@ void XSPH::step()
 					// Viscosity
 					const Scalarf8 density_j_avx = convert_one(&sim->getNeighborList(fluidModelIndex, pid, i)[j], &fm_neighbor->getDensity(0), count);
 					const Vector3f8 xixj = xi_avx - xj_avx;
-					delta_ai -= (vi_avx - vj_avx) * dvisc * (mj_avx / density_j_avx) * CubicKernel_AVX::W(xixj);
+					delta_ai -= (vi_avx - vj_avx) * dvisc * (mj_avx / density_j_avx) * sim->W(xixj);
 				);
 				ai += delta_ai.reduce();
 			}

@@ -2298,7 +2298,7 @@ void Elasticity_Kugelstadt2021::precomputeValues()
 				const Vector3f8 xj0_avx = convertVec_zero(&m_initialNeighbors[i0][j], &m_model->getPosition0(0), count);
 				const Matrix3f8 RLj_avx = convertMat_zero(nIndices, &m_RL[0], count);
 
-				const Vector3f8 gradW = CubicKernel_AVX::gradW(xi0_avx - xj0_avx);
+				const Vector3f8 gradW = sim->gradW(xi0_avx - xj0_avx);
 				m_precomp_L_gradW8[base8 + idx] = L_avx * gradW * restVolume_j_avx;
 				m_precomp_RL_gradW8[base8 + idx] = RL_avx * gradW * restVolume_j_avx;
 				m_precomp_RLj_gradW8[base8 + idx] = RLj_avx * gradW * restVolume_i_avx;

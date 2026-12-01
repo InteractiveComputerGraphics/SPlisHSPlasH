@@ -46,10 +46,6 @@ void SPHKernelsModule(py::module m)
 	auto kernel = define_kernel<SPH::CubicKernel>(m_sub, "CubicKernel");
 	kernel = define_kernel<SPH::PrecomputedKernel<SPH::CubicKernel>>(m_sub_sub, "CubicKernel");
 
-	// Cubic Kernel 2D
-	kernel = define_kernel<SPH::CubicKernel2D>(m_sub, "CubicKernel2D");
-	kernel = define_kernel<SPH::PrecomputedKernel<SPH::CubicKernel2D>>(m_sub_sub, "CubicKernel2D");
-
 	// Poly6 Kernel
 	kernel = define_kernel<SPH::Poly6Kernel>(m_sub, "Poly6Kernel");
 	kernel.def_static("laplacianW", &SPH::Poly6Kernel::laplacianW);
@@ -62,10 +58,6 @@ void SPHKernelsModule(py::module m)
 	// WendlandQuinticC2 Kernel	
 	kernel = define_kernel<SPH::WendlandQuinticC2Kernel>(m_sub, "WendlandQuinticC2Kernel");
 	kernel = define_kernel<SPH::PrecomputedKernel<SPH::WendlandQuinticC2Kernel>>(m_sub_sub, "WendlandQuinticC2Kernel");
-
-	// WendlandQuinticC2 Kernel	2D
-	kernel = define_kernel<SPH::WendlandQuinticC2Kernel2D>(m_sub, "WendlandQuinticC2Kernel2D");
-	kernel = define_kernel<SPH::PrecomputedKernel<SPH::WendlandQuinticC2Kernel2D>>(m_sub_sub, "WendlandQuinticC2Kernel2D");
 
 	// Cohesion Kernel	
 	kernel = define_kernel_no_grad<SPH::CohesionKernel>(m_sub, "CohesionKernel");

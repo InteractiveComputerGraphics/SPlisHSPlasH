@@ -9,6 +9,8 @@
 #include "GUI/OpenGL/PartioViewer_OpenGL.h"
 #include "GUI/imgui/PartioViewer_GUI_imgui.h"
 #include "SPlisHSPlasH/Utilities/MeshImport.h"
+#include <unordered_map>
+#include <algorithm>
 
 using namespace std;
 using namespace SPH;
@@ -298,9 +300,10 @@ int PartioViewer::run(int argc, char **argv)
 	{
 		if (m_fluids[i].partioData)
 		{
+			// note: m_colorField is the index of the partio attribute
 			bool found = false;
-			int idx = 0;
-			int velIdx = 0;
+			int velIdx = -1;
+			int firstIdx = -1;		// first attribute which can be used for coloring
 			for (int j = 0; j < m_fluids[i].partioData->numAttributes(); j++)
 			{
 				Partio::ParticleAttribute attr;
@@ -310,19 +313,20 @@ int PartioViewer::run(int argc, char **argv)
 					// select the default color field name
 					if (attr.name == m_defaultColorFieldName)
 					{
-						m_fluids[i].m_colorField = idx;
+						m_fluids[i].m_colorField = j;
 						found = true;
 						break;
 					}
-					if (attr.name == "velocity")
-						velIdx = idx;
-
-					idx++;
+					if ((attr.name == "velocity") && (velIdx == -1))
+						velIdx = j;
+					if (firstIdx == -1)
+						firstIdx = j;
 				}
 			}
 			// if default color field name was not found, use velocity as default
+			// (or the first attribute which can be used for coloring)
 			if (!found)
-				m_fluids[i].m_colorField = velIdx;
+				m_fluids[i].m_colorField = (velIdx != -1) ? velIdx : ((firstIdx != -1) ? firstIdx : 0);
 			m_fluids[i].m_colorMapType = m_defaultColorMapType;
 			m_fluids[i].m_renderMinValue = m_defaultRenderMinValue;
 			m_fluids[i].m_renderMaxValue = m_defaultRenderMaxValue;
@@ -591,7 +595,11 @@ bool PartioViewer::updateData()
 		getFluids()[i].currentFile = convertFileName(getFluids()[i].inputFile, to_string(m_frameIndex));
 		LOG_INFO << getFluids()[i].currentFile;
 		if (readPartioFile(getFluids()[i].currentFile, getFluids()[i].partioData, getFluids()[i].posIndex))
+		{
 			chk = true;
+			// the particle order can differ in the new frame
+			updateSelectedParticleIndices(getFluids()[i]);
+		}
 
 		updateBoundingBox();
 
@@ -761,6 +769,62 @@ void PartioViewer::generateVideo()
 	LOG_INFO << "Generated video: " << videoFile;
 }
 
+
+void PartioViewer::updateSelectedParticleIDs()
+{
+	for (size_t i = 0; i < m_fluids.size(); i++)
+	{
+		Fluid &fluid = m_fluids[i];
+		fluid.selectedParticleIDs.clear();
+		Partio::ParticleAttribute idAttr;
+		if ((fluid.partioData == nullptr) || !fluid.partioData->attributeInfo("id", idAttr))
+			continue;
+		for (size_t j = 0; j < fluid.selectedParticles.size(); j++)
+			fluid.selectedParticleIDs.push_back(*fluid.partioData->data<int>(idAttr, fluid.selectedParticles[j]));
+	}
+}
+
+void PartioViewer::updateSelectedParticleIndices(Fluid &fluid)
+{
+	if (fluid.partioData == nullptr)
+		return;
+	const int nParticles = fluid.partioData->numParticles();
+
+	Partio::ParticleAttribute idAttr;
+	if (fluid.selectedParticleIDs.empty() || !fluid.partioData->attributeInfo("id", idAttr))
+	{
+		// no IDs available: keep the indices, but remove invalid ones
+		fluid.selectedParticles.erase(std::remove_if(fluid.selectedParticles.begin(), fluid.selectedParticles.end(),
+			[nParticles](unsigned int index) { return index >= static_cast<unsigned int>(nParticles); }), fluid.selectedParticles.end());
+		return;
+	}
+
+	// find the particles with the selected IDs in the current frame
+	std::unordered_map<int, unsigned int> id2Index;
+	for (const int id : fluid.selectedParticleIDs)
+		id2Index[id] = 0xffffffff;
+	for (int j = 0; j < nParticles; j++)
+	{
+		const int id = *fluid.partioData->data<int>(idAttr, j);
+		auto it = id2Index.find(id);
+		if (it != id2Index.end())
+			it->second = static_cast<unsigned int>(j);
+	}
+
+	// particles which do not exist anymore (e.g. emitted/deleted) are removed from the selection
+	fluid.selectedParticles.clear();
+	std::vector<int> remainingIDs;
+	for (const int id : fluid.selectedParticleIDs)
+	{
+		const unsigned int index = id2Index[id];
+		if (index != 0xffffffff)
+		{
+			fluid.selectedParticles.push_back(index);
+			remainingIDs.push_back(id);
+		}
+	}
+	fluid.selectedParticleIDs = remainingIDs;
+}
 
 void PartioViewer::particleInfo()
 {

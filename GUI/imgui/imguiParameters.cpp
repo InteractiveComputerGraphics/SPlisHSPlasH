@@ -176,6 +176,18 @@ void imguiParameters::createFunctionParameter(imguiParameters::imguiParameter* p
 	}
 }
 
+void imguiParameters::createCustomParameter(imguiParameters::imguiParameter* param, ImGuiInputTextFlags flags, const std::string& helpText)
+{
+	// parameter with user-defined GUI
+	imguiParameters::imguiCustomParameter* cparam = dynamic_cast<imguiParameters::imguiCustomParameter*>(param);
+	if ((cparam != nullptr) && (cparam->drawFct != nullptr))
+	{
+		ImGui::PushID(cparam);
+		cparam->drawFct();
+		ImGui::PopID();
+	}
+}
+
 void imguiParameters::createSubgroupParameters(const std::vector<std::pair<std::string, std::vector<imguiParameter*>>> &params)
 {
 	for (auto subgroup_index = 0; subgroup_index < params.size(); subgroup_index++)
@@ -215,6 +227,7 @@ void imguiParameters::createSubgroupParameters(const std::vector<std::pair<std::
 				createVec3rParameter(param, flags, helpText);
 				createVec3fParameter(param, flags, helpText);
 				createFunctionParameter(param, flags, helpText);
+				createCustomParameter(param, flags, helpText);
 				if (createEnumParameter(param, flags, helpText))
 				{
 					// stop the creation of the GUI since the change of an enum value

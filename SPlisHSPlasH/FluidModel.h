@@ -38,11 +38,11 @@
 
 	// compute the value Vj * gradW assuming that xj and Vj are already available
 	#define compute_Vj_gradW() \
-		const Vector3f8 &V_gradW = CubicKernel_AVX::gradW(xi_avx - xj_avx) * Vj_avx;
+		const Vector3f8 &V_gradW = sim->gradW(xi_avx - xj_avx) * Vj_avx;
 
 	// compute the value Vj * gradW assuming that xj and Vj are already available
 	#define compute_Vj_gradW_samephase() \
-		const Vector3f8 &V_gradW = CubicKernel_AVX::gradW(xi_avx - xj_avx) * Vj_avx;
+		const Vector3f8 &V_gradW = sim->gradW(xi_avx - xj_avx) * Vj_avx;
 #endif
 
 

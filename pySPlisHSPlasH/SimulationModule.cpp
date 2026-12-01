@@ -176,9 +176,12 @@ void SimulationModule(py::module m_sub){
             .def("setGradKernel", &SPH::Simulation::setGradKernel)
 
             .def("W_zero", &SPH::Simulation::W_zero)
-            .def("W", &SPH::Simulation::W)
-            .def("gradW", &SPH::Simulation::gradW)
-
+            .def("W", py::overload_cast<const Vector3r&>(&SPH::Simulation::W, py::const_))
+            .def("gradW", py::overload_cast<const Vector3r&>(&SPH::Simulation::gradW))
+#ifdef USE_AVX
+            .def("W", py::overload_cast<const Vector3f8&>(&SPH::Simulation::W, py::const_))
+            .def("gradW", py::overload_cast<const Vector3f8&>(&SPH::Simulation::gradW))
+#endif
             .def("getSimulationMethod", &SPH::Simulation::getSimulationMethod)
             .def("setSimulationMethod", &SPH::Simulation::setSimulationMethod)
             .def("setSimulationMethodChangedCallback", &SPH::Simulation::setSimulationMethodChangedCallback)
@@ -360,7 +363,9 @@ void SimulationModule(py::module m_sub){
             .def("activateExporter", &SPH::SimulatorBase::activateExporter)
             .def("createExporters", &SPH::SimulatorBase::createExporters)
 
-            .def("setTimeStepCB", &SPH::SimulatorBase::setTimeStepCB)
+            .def("addTimeStepCB", &SPH::SimulatorBase::addTimeStepCB)
+            .def("removeTimeStepCB", &SPH::SimulatorBase::removeTimeStepCB)
+            .def("clearTimeStepCBs", &SPH::SimulatorBase::clearTimeStepCBs)
             .def("setResetCB", &SPH::SimulatorBase::setResetCB);
 
      // ---------------------------------------

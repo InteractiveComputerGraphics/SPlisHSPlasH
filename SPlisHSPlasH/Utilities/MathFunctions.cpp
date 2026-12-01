@@ -440,7 +440,7 @@ void MathFunctions::iARAP(const Matrix3r& F, Matrix3r& R)
 		if (roots[k] > f) f = roots[k];
 
 	// Compute R = df1*g1 + df2*g2 + dfJ*gJ
-	const Real denom = 4.0 * f * f * f - 4.0 * I1 * f - 8.0 * J;
+	const Real denom = static_cast<Real>(4.0 * f * f * f - 4.0 * I1 * f - 8.0 * J);
 
 	if (std::fabs(denom) < static_cast<Real>(1e-12))
 	{
@@ -452,13 +452,13 @@ void MathFunctions::iARAP(const Matrix3r& F, Matrix3r& R)
 		return;
 	}
 
-	const Real df1 = (2.0 * f * f + 2.0 * I1) / denom;
-	const Real df2 = -2.0 / denom;
-	const Real dfJ = (8.0 * f) / denom;
+	const Real df1 = (static_cast<Real>(2.0 * f * f) + static_cast<Real>(2.0) * I1) / denom;
+	const Real df2 = -static_cast<Real>(2.0) / denom;
+	const Real dfJ = (static_cast<Real>(8.0 * f)) / denom;
 
 	// g1 = 2F, g2 = 4F·F^T·F, gJ = cof(F)
-	Matrix3r g1 = 2.0 * F;
-	Matrix3r g2 = 4.0 * F * FtF;
+	Matrix3r g1 = static_cast<Real>(2.0) * F;
+	Matrix3r g2 = static_cast<Real>(4.0) * F * FtF;
 	Matrix3r gJ;
 	gJ.col(0) = F.col(1).cross(F.col(2));
 	gJ.col(1) = F.col(2).cross(F.col(0));
@@ -678,7 +678,7 @@ void MathFunctions::ARAP_decomposition(const Matrix3r& F, Matrix3r& R, Vector3r&
 	sigma[2] = sigs[2];  // sig3 = largest
 
 	// Compute R via iARAP formula
-	const Real denom = 4.0 * f * f * f - 4.0 * I1 * f - 8.0 * J;
+	const Real denom = static_cast<Real>(4.0 * f * f * f - 4.0 * I1 * f - 8.0 * J);
 	if (std::fabs(denom) < static_cast<Real>(1e-12))
 	{
 		R.setIdentity();
@@ -686,12 +686,12 @@ void MathFunctions::ARAP_decomposition(const Matrix3r& F, Matrix3r& R, Vector3r&
 		return;
 	}
 
-	const Real df1 = (2.0 * f * f + 2.0 * I1) / denom;
-	const Real df2 = -2.0 / denom;
-	const Real dfJ = (8.0 * f) / denom;
+	const Real df1 = (static_cast<Real>(2.0 * f * f) + static_cast<Real>(2.0) * I1) / denom;
+	const Real df2 = -static_cast<Real>(2.0) / denom;
+	const Real dfJ = (static_cast<Real>(8.0 * f)) / denom;
 
-	Matrix3r g1 = 2.0 * F;
-	Matrix3r g2 = 4.0 * F * FtF;
+	Matrix3r g1 = static_cast<Real>(2.0) * F;
+	Matrix3r g2 = static_cast<Real>(4.0) * F * FtF;
 	Matrix3r gJ;
 	gJ.col(0) = F.col(1).cross(F.col(2));
 	gJ.col(1) = F.col(2).cross(F.col(0));

@@ -22,12 +22,23 @@ namespace SPH
 			bool m_showBBox;
 			Vector3r m_camPos;
 			Vector3r m_camLookat;
+			/** maps the index in the color field list of the GUI to the partio attribute index */
 			std::map<int, int> m_mapColorField2Attr;
+			bool m_rebuildParameters;
+			// camera: rotate around / follow the selected particles
+			bool m_followSelection;
 
 			void initImgui();
 			void initImguiParameters();
+			void createParameters();
 			void renderScene();
 			void determineMinMaxValues();
+
+			bool getSelectionCenter(Vector3r &center, Real &radius);
+			void focusOnSelection();
+			void resetRotationCenter();
+			void createCameraGUI();
+			void selectParticleWithExtremeValue(const unsigned int fluidIndex, const bool selectMax);
 
 			static void selection(const Vector2i &start, const Vector2i &end, void *clientData);				   
 

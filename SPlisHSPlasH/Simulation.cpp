@@ -3,13 +3,13 @@
 #include "Utilities/Timing.h"
 #include "TimeStep.h"
 #include "EmitterSystem.h"
-#include "SPlisHSPlasH/WCSPH/TimeStepWCSPH.h"
-#include "SPlisHSPlasH/PCISPH/TimeStepPCISPH.h"
-#include "SPlisHSPlasH/PBF/TimeStepPBF.h"
-#include "SPlisHSPlasH/IISPH/TimeStepIISPH.h"
-#include "SPlisHSPlasH/DFSPH/TimeStepDFSPH.h"
-#include "SPlisHSPlasH/PF/TimeStepPF.h"
-#include "SPlisHSPlasH/ICSPH/TimeStepICSPH.h"
+#include "SPlisHSPlasH/Pressure/WCSPH/TimeStepWCSPH.h"
+#include "SPlisHSPlasH/Pressure/PCISPH/TimeStepPCISPH.h"
+#include "SPlisHSPlasH/Pressure/PBF/TimeStepPBF.h"
+#include "SPlisHSPlasH/Pressure/IISPH/TimeStepIISPH.h"
+#include "SPlisHSPlasH/Pressure/DFSPH/TimeStepDFSPH.h"
+#include "SPlisHSPlasH/Pressure/PF/TimeStepPF.h"
+#include "SPlisHSPlasH/Pressure/ICSPH/TimeStepICSPH.h"
 #include "BoundaryModel_Akinci2012.h"
 #include "BoundaryModel_Bender2019.h"
 #include "BoundaryModel_Koschier2017.h"
@@ -299,19 +299,24 @@ void Simulation::setParticleRadius(Real val)
 void Simulation::initKernels()
 {
 	// init kernel
-	Poly6Kernel::setRadius(m_supportRadius);
-	SpikyKernel::setRadius(m_supportRadius);
-	CubicKernel::setRadius(m_supportRadius);
-	WendlandQuinticC2Kernel::setRadius(m_supportRadius);
-	PrecomputedCubicKernel::setRadius(m_supportRadius);
-	CohesionKernel::setRadius(m_supportRadius);
-	AdhesionKernel::setRadius(m_supportRadius);
-	CubicKernel2D::setRadius(m_supportRadius);
-	WendlandQuinticC2Kernel2D::setRadius(m_supportRadius);
+	if (!m_sim2D)
+	{
+		Poly6Kernel::setRadius(m_supportRadius, m_sim2D);
+		SpikyKernel::setRadius(m_supportRadius, m_sim2D);
+		CohesionKernel::setRadius(m_supportRadius, m_sim2D);
+		AdhesionKernel::setRadius(m_supportRadius, m_sim2D);
+	}
+	CubicKernel::setRadius(m_supportRadius, m_sim2D);
+	WendlandQuinticC2Kernel::setRadius(m_supportRadius, m_sim2D);
+	PrecomputedCubicKernel::setRadius(m_supportRadius, m_sim2D);
 #ifdef USE_AVX
 	CubicKernel_AVX::setRadius(m_supportRadius, m_sim2D);
-	// 	Poly6Kernel_AVX::setRadius(m_supportRadius);
-	// 	SpikyKernel_AVX::setRadius(m_supportRadius);
+	WendlandQuinticC2Kernel_AVX::setRadius(m_supportRadius, m_sim2D);
+	if (!m_sim2D)
+	{
+		Poly6Kernel_AVX::setRadius(m_supportRadius);
+		SpikyKernel_AVX::setRadius(m_supportRadius);
+	}
 #endif
 }
 
@@ -334,6 +339,19 @@ void Simulation::setGradKernel(int val)
 			m_gradKernelFct = SpikyKernel::gradW;
 		else if (m_gradKernelMethod == 4)
 			m_gradKernelFct = Simulation::PrecomputedCubicKernel::gradW;
+
+#ifdef USE_AVX
+		if (m_gradKernelMethod == 0)
+			m_gradKernelFct_avx = CubicKernel_AVX::gradW;
+		else if (m_gradKernelMethod == 1)
+			m_gradKernelFct_avx = WendlandQuinticC2Kernel_AVX::gradW;
+		else if (m_gradKernelMethod == 2)
+			m_gradKernelFct_avx = Poly6Kernel_AVX::gradW;
+		else if (m_gradKernelMethod == 3)
+			m_gradKernelFct_avx = SpikyKernel_AVX::gradW;
+		else if (m_gradKernelMethod == 4)
+			m_gradKernelFct_avx = CubicKernel_AVX::gradW;
+#endif
 	}
 	else
 	{
@@ -341,9 +359,15 @@ void Simulation::setGradKernel(int val)
 			m_gradKernelMethod = 0;
 
 		if (m_gradKernelMethod == 0)
-			m_gradKernelFct = CubicKernel2D::gradW;
+			m_gradKernelFct = CubicKernel::gradW;
 		else if (m_gradKernelMethod == 1)
-			m_gradKernelFct = WendlandQuinticC2Kernel2D::gradW;
+			m_gradKernelFct = WendlandQuinticC2Kernel::gradW;
+#ifdef USE_AVX
+		if (m_gradKernelMethod == 0)
+			m_gradKernelFct_avx = CubicKernel_AVX::gradW;
+		else if (m_gradKernelMethod == 1)
+			m_gradKernelFct_avx = WendlandQuinticC2Kernel_AVX::gradW;
+#endif
 	}
 }
 
@@ -383,6 +407,18 @@ void Simulation::setKernel(int val)
 			m_W_zero = Simulation::PrecomputedCubicKernel::W_zero();
 			m_kernelFct = Simulation::PrecomputedCubicKernel::W;
 		}
+#ifdef USE_AVX
+		if (m_kernelMethod == 0)
+			m_kernelFct_avx = CubicKernel_AVX::W;
+		else if (m_kernelMethod == 1)
+			m_kernelFct_avx = WendlandQuinticC2Kernel_AVX::W;
+		else if (m_kernelMethod == 2)
+			m_kernelFct_avx = Poly6Kernel_AVX::W;
+		else if (m_kernelMethod == 3)
+			m_kernelFct_avx = SpikyKernel_AVX::W;
+		else if (m_kernelMethod == 4)
+			m_kernelFct_avx = CubicKernel_AVX::W;
+#endif
 	}
 	else
 	{
@@ -391,14 +427,20 @@ void Simulation::setKernel(int val)
 
 		if (m_kernelMethod == 0)
 		{
-			m_W_zero = CubicKernel2D::W_zero();
-			m_kernelFct = CubicKernel2D::W;
+			m_W_zero = CubicKernel::W_zero();
+			m_kernelFct = CubicKernel::W;
 		}
 		else if (m_kernelMethod == 1)
 		{
-			m_W_zero = WendlandQuinticC2Kernel2D::W_zero();
-			m_kernelFct = WendlandQuinticC2Kernel2D::W;
+			m_W_zero = WendlandQuinticC2Kernel::W_zero();
+			m_kernelFct = WendlandQuinticC2Kernel::W;
 		}
+#ifdef USE_AVX
+		if (m_kernelMethod == 0)
+			m_kernelFct_avx = CubicKernel_AVX::W;
+		else if (m_kernelMethod == 1)
+			m_kernelFct_avx = WendlandQuinticC2Kernel_AVX::W;
+#endif
 	}
 	if (getBoundaryHandlingMethod() == BoundaryHandlingMethods::Akinci2012)
 		updateBoundaryVolume();

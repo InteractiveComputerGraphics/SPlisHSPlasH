@@ -87,6 +87,15 @@ namespace SPH
 		static Real m_devicePixelRatio;
 		static Vector3r m_translation;
 		static Quaternionr m_rotation;
+		/** The camera rotates around this point (world coordinates).
+		 * The view transformation is x_eye = R (x - c) + t. */
+		static Vector3r m_rotationCenter;
+		// smooth camera movement to a target translation (see focusOn())
+		static bool m_cameraAnimActive;
+		static Vector3r m_cameraAnimStart;
+		static Vector3r m_cameraAnimTarget;
+		static double m_cameraAnimStartTime;
+		static double m_cameraAnimDuration;
 		static Real m_zoom;
 		static Real movespeed;
 		static Real turnspeed;
@@ -116,6 +125,9 @@ namespace SPH
 		static double m_lastTime;
 		static Shader m_shader;
 		static Shader m_shader_screen;
+
+		/** Draw lines with a constant color (mode: GL_LINE_STRIP or GL_LINES). */
+		static void drawLinesInternal(const std::vector<Vector3r> &points, const float * const color, const GLenum mode);
 		static Matrix4r m_modelview_matrix;
 		static Matrix4r m_projection_matrix;
 		static Vector3f m_ambientIntensity;
@@ -137,6 +149,10 @@ namespace SPH
 		static void mouseWheel(GLFWwindow* window, double xoffset, double yoffset);
 
 		static void breakPointMainLoop();
+		/** Rotational part of the view transformation (including zoom). */
+		static Matrix3r getViewRotation();
+		/** Compute the modelview matrix from rotation, zoom, translation and rotation center. */
+		static void updateModelviewMatrix();
 		
 	public:
 		static void getOpenGLVersion(int &major_version, int &minor_version);
@@ -155,6 +171,10 @@ namespace SPH
 		static void drawGrid_xz(float *color);
 		static void drawGrid_xy(float *color);
 		static void drawPoint (const Vector3r &translation, const float pointSize, const float * const color);
+		/** Draw a line strip through the given points with a constant color (without lighting). */
+		static void drawPolyline(const std::vector<Vector3r> &points, const float * const color);
+		/** Draw independent line segments (points 2i and 2i+1) with a constant color (without lighting). */
+		static void drawLines(const std::vector<Vector3r> &points, const float * const color);
 		static void drawMesh(const TriangleMesh &mesh, const float * const color);
 		static void drawMesh(const std::vector<Vector3r> &vertices, const std::vector<unsigned int> &faces, const std::vector<Vector3r> &vertexNormals, const float * const color);
 		static void setViewport (float pfovy, float pznear, float pzfar, const Vector3r &peyepoint, const Vector3r &plookat);
@@ -176,6 +196,23 @@ namespace SPH
 		static void move (Real x, Real y, Real z);
 		static void rotateX (Real x);
 		static void rotateY (Real y);
+		/** Set the point (world coordinates) around which the camera rotates.
+		 * If keepView is true, the camera translation is adapted so that the
+		 * current view does not change. Otherwise the camera moves with the
+		 * rotation center (e.g. to follow a moving particle). */
+		static void setRotationCenter(const Vector3r &center, const bool keepView = true);
+		static const Vector3r& getRotationCenter() { return m_rotationCenter; }
+		/** Reset the rotation center to the origin without changing the view. */
+		static void resetRotationCenter() { setRotationCenter(Vector3r::Zero(), true); }
+		/** Use center as rotation center and move the camera so that this point
+		 * is in the middle of the screen at the given distance from the camera.
+		 * The current viewing direction is kept. If animate is true, the camera
+		 * moves smoothly to its new position. */
+		static void focusOn(const Vector3r &center, const Real distance, const bool animate = true);
+		/** Like focusOn() but the distance is chosen so that a sphere with the given
+		 * radius (plus some margin) fits on the screen. The distance is at least minDistance. */
+		static void focusOnSphere(const Vector3r &center, const Real radius, const Real minDistance, const bool animate = true);
+		static float getFovy() { return fovy; }
 		static void setProjectionMatrix (int width, int height);
 		static void setSelectionFunc(void(*func) (const Vector2i&, const Vector2i&, void*), void *clientData);
 		static void setMouseMoveFunc(int button, void(*func) (int, int, void*));

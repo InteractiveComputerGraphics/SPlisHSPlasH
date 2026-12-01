@@ -171,3 +171,42 @@ def main():
 if __name__ == "__main__":
     main()
 ```
+
+## Callbacks
+
+Python functions can be called after each simulation step and after a reset of the simulation. Multiple time step callbacks can be registered, they are called in the order of registration. `addTimeStepCB` returns an ID which can be used to remove the callback again:
+
+```python
+import pysplishsplash as sph
+
+def main():
+    base = sph.Exec.SimulatorBase()
+    base.init()
+    gui = sph.GUI.Simulator_GUI_imgui(base)
+    base.setGui(gui)
+
+    def print_time():
+        tm = sph.TimeManager.getCurrent()
+        print("time:", tm.getTime())
+
+    def print_particles():
+        sim = sph.Simulation.getCurrent()
+        print("particles:", sim.getFluidModel(0).numActiveParticles())
+
+    # both callbacks are called after each simulation step
+    id1 = base.addTimeStepCB(print_time)
+    id2 = base.addTimeStepCB(print_particles)
+
+    # remove a single callback (base.clearTimeStepCBs() removes all callbacks)
+    base.removeTimeStepCB(id2)
+
+    # called after the simulation was reset
+    base.setResetCB(lambda: print("reset"))
+
+    base.run()
+
+if __name__ == "__main__":
+    main()
+```
+
+Note: In older versions the time step callback was set with `setTimeStepCB`, which is replaced by `addTimeStepCB`.

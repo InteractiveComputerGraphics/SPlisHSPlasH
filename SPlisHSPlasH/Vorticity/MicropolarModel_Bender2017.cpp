@@ -135,7 +135,7 @@ void MicropolarModel_Bender2017::step()
 
 				// XSPH for angular velocity field
 				const Scalarf8 mj_avx = convert_zero(model->getMass(0), count);
-				delta_angAcceli_avx -= omegaij * factor_avx * (Vj_avx / density_j_avx) * CubicKernel_AVX::W(xi_avx - xj_avx);
+				delta_angAcceli_avx -= omegaij * factor_avx * (Vj_avx / density_j_avx) * sim->W(xi_avx - xj_avx);
 
 				// difference curl 
 				delta_ai_avx += (omegaij % V_gradW) * (nut_density_i * density0_avx);

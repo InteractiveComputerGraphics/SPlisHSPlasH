@@ -11,6 +11,12 @@
 #ifndef __APPLE__
 #include <immintrin.h>
 
+#ifdef _MSC_VER
+#define AVX_FORCE_INLINE __forceinline
+#else
+#define AVX_FORCE_INLINE inline __attribute__((always_inline))
+#endif
+
 // ----------------------------------------------------------------------------------------------
 //vector of 8 float values to represent 8 scalars
 class Scalarf8
@@ -182,7 +188,7 @@ static inline Scalarf8 blend(Scalarf8 const & c, Scalarf8 const & a, Scalarf8 co
 }
 
 
-static inline Scalarf8 convert_zero(const unsigned int *idx, const Real *x, const unsigned char count = 8u)
+static AVX_FORCE_INLINE Scalarf8 convert_zero(const unsigned int *idx, const Real *x, const unsigned char count = 8u)
 {
 	Scalarf8 v;
 	switch (count)
@@ -207,7 +213,7 @@ static inline Scalarf8 convert_zero(const unsigned int *idx, const Real *x, cons
 	return v;
 }
 
-static inline Scalarf8 convert_zero(const Real x, const unsigned char count = 8u)
+static AVX_FORCE_INLINE Scalarf8 convert_zero(const Real x, const unsigned char count = 8u)
 {
 	Scalarf8 v;
 	switch (count)
@@ -232,7 +238,7 @@ static inline Scalarf8 convert_zero(const Real x, const unsigned char count = 8u
 	return v;
 }
 
-static inline Scalarf8 convert_one(const unsigned int *idx, const Real *x, const unsigned char count = 8u)
+static AVX_FORCE_INLINE Scalarf8 convert_one(const unsigned int *idx, const Real *x, const unsigned char count = 8u)
 {
 	Scalarf8 v;
 	switch (count)
@@ -455,7 +461,7 @@ inline Vector3f8 operator * (Vector3f8 const& a, const Scalarf8& s) {
 	return res;
 }
 
-inline Vector3f8 convertVec_zero(const unsigned int* idx, const Real* v, const unsigned char count = 8u)
+static AVX_FORCE_INLINE Vector3f8 convertVec_zero(const unsigned int* idx, const Real* v, const unsigned char count = 8u)
 {
 	Vector3f8 x;
 	switch (count)
@@ -503,7 +509,7 @@ inline Vector3f8 convertVec_zero(const unsigned int* idx, const Real* v, const u
 	return x;
 }
 
-static inline Vector3f8 convertVec_zero(const unsigned int *idx, const Vector3r *v, const unsigned char count = 8u)
+static AVX_FORCE_INLINE Vector3f8 convertVec_zero(const unsigned int *idx, const Vector3r *v, const unsigned char count = 8u)
 {
 	Vector3f8 x;
 	switch (count)
@@ -754,7 +760,7 @@ inline Matrix3f8& operator -= (Matrix3f8& a, Matrix3f8 const& b) {
 	return a;
 }
 
-static inline Matrix3f8 convertMat_zero(const unsigned int* idx, const Matrix3r* v, const unsigned char count = 8u)
+static AVX_FORCE_INLINE Matrix3f8 convertMat_zero(const unsigned int* idx, const Matrix3r* v, const unsigned char count = 8u)
 {
 	Matrix3f8 x;
 	switch (count)

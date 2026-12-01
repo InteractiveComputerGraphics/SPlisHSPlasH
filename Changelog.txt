@@ -1,3 +1,31 @@
+3.0.0
+	- added new test for kernel gradients
+	- reimplemented some kernels
+	- improved mouse selection handling
+	- added clip plane functionality
+	- camera can rotate around/focus on/follow the selected particles (Simulator and PartioViewer)
+	- PartioViewer: selection is tracked by particle IDs across frames
+	- select the particle with the max./min. value of the color field (Simulator and PartioViewer)
+	- PartioViewer: fixed color field selection for partio files with attributes which cannot be used for coloring
+	- Simulator: particle info window which shows the current values of the selected particles and plots a field value over time
+	- added ImPlot to extern (compiled into the imgui library)
+	- SimulatorBase: multiple time step callbacks can be registered (setTimeStepCB renamed to addTimeStepCB which returns an ID, new: removeTimeStepCB, clearTimeStepCBs)
+	- Simulator: statistics window which plots time step size, CFL number, solver iterations, density error, max. velocity etc. over time
+	- Simulator: stop conditions (NaN/Inf, velocity, density error) which pause the simulation and select the particle that caused the stop
+	- Simulator: the neighbors of the selected particles can be highlighted, neighbor count and min. distance are shown in the particle info window
+	- Simulator: CSV export of the particle plot and the statistics
+	- Simulator: trajectories of the selected particles can be recorded and drawn
+	- Simulator: color bar with the color map and its range in the 3D view
+	- Simulator: arrows for vector fields (selected particles or every n-th particle)
+	- Simulator: slab mode for the clipping plane (only a layer of the given thickness is visible)
+	- Simulator: several curves (particles/fields) can be pinned in the particle plot
+	- Simulator: histogram of the color field (all, selected or visible particles) in the statistics window
+	- SimulatorBase: a time step callback can pause the simulation, then the remaining steps of the render update are skipped
+	- updated CompactNSearch to improve performance
+
+2.19.2
+	- moved pressure solvers to a subfolder
+
 2.19.1
 	- bugfixes
 

@@ -6,6 +6,7 @@
 #include "../OpenGL/PartioViewer_OpenGL.h"
 #include "GUI/OpenGL/Selection.h"
 #include "Utilities/FileSystem.h"
+#include "Utilities/Logger.h"
 
 #include "imgui.h"
 #include "backends/imgui_impl_glfw.h"
@@ -28,6 +29,8 @@ PartioViewer_GUI_imgui::PartioViewer_GUI_imgui(PartioViewer *viewer) :
 	m_showBBox = false;
 	m_camPos = Vector3r(0.0, 3.0, 10.0);
 	m_camLookat = Vector3r(0, 0, 0);
+	m_followSelection = false;
+	m_rebuildParameters = false;
 }
 
 PartioViewer_GUI_imgui::~PartioViewer_GUI_imgui(void)
@@ -53,6 +56,8 @@ void PartioViewer_GUI_imgui::init()
 	MiniGL::addKeyFunc(GLFW_KEY_SPACE, 0, [&] { m_viewer->setPause(!m_viewer->getPause()); });
 	MiniGL::addKeyFunc(GLFW_KEY_R, 0, [&] { m_viewer->reset(); update();  });
 	MiniGL::addKeyFunc(GLFW_KEY_M, 0, [&] { determineMinMaxValues(); });
+	MiniGL::addKeyFunc(GLFW_KEY_F, 0, [&] { focusOnSelection(); });
+	MiniGL::addKeyFunc(GLFW_KEY_F, GLFW_MOD_SHIFT, [&] { resetRotationCenter(); });
 
 	MiniGL::setClientIdleFunc(std::bind(&PartioViewer::timeStep, m_viewer));	
 	MiniGL::setClientDestroyFunc(std::bind(&PartioViewer_GUI_imgui::destroy, this));
@@ -142,10 +147,25 @@ void PartioViewer_GUI_imgui::initImguiParameters()
 			MiniGL::setDrawMode(GL_LINE);
 	};
 	imguiParameters::addParam("Visualization", "", wireframeParam);
+
+	imguiParameters::imguiCustomParameter* cameraParam = new imguiParameters::imguiCustomParameter();
+	cameraParam->label = "Camera";
+	cameraParam->drawFct = [this]() { createCameraGUI(); };
+	imguiParameters::addParam("Visualization", "Camera", cameraParam);
 }
 
 void PartioViewer_GUI_imgui::initParameterGUI()
 {
+	createParameters();
+
+	PartioViewer_OpenGL::initShaders(m_viewer->getExePath() + "/resources/shaders");
+
+	MiniGL::setClientSceneFunc(std::bind(&PartioViewer_GUI_imgui::renderScene, this));
+}
+
+void PartioViewer_GUI_imgui::createParameters()
+{
+	m_rebuildParameters = false;
 	imguiParameters::cleanup();
 
 	initImguiParameters();
@@ -217,7 +237,9 @@ void PartioViewer_GUI_imgui::initParameterGUI()
 				param->items.push_back(Utilities::FileSystem::getFileName(fluids[j].inputFile));
 			}
 			param->getFct = [this]() -> int { return m_currentFluidModel; };
-			param->setFct = [this](int v) { m_currentFluidModel = v; };
+			// the color field list depends on the attributes of the selected fluid model,
+			// so the GUI is rebuilt (deferred, since this parameter is deleted by the rebuild)
+			param->setFct = [this](int v) { m_currentFluidModel = v; m_rebuildParameters = true; };
 			imguiParameters::addParam("Visualization", "", param);
 		}
 	
@@ -243,9 +265,22 @@ void PartioViewer_GUI_imgui::initParameterGUI()
 				}
 			}
 
-			eparam->getFct = [this]() -> int { return m_viewer->getFluids()[m_currentFluidModel].m_colorField; };
-			eparam->setFct = [this](int v) { 
-				m_viewer->getFluids()[m_currentFluidModel].m_colorField = v; 
+			// m_colorField stores the partio attribute index, the GUI list contains
+			// only the attributes which can be used for coloring -> map between both
+			eparam->getFct = [this]() -> int {
+				const unsigned int attrIndex = m_viewer->getFluids()[m_currentFluidModel].m_colorField;
+				for (const auto& entry : m_mapColorField2Attr)
+				{
+					if (entry.second == static_cast<int>(attrIndex))
+						return entry.first;
+				}
+				return 0;
+			};
+			eparam->setFct = [this](int v) {
+				auto it = m_mapColorField2Attr.find(v);
+				if (it == m_mapColorField2Attr.end())
+					return;
+				m_viewer->getFluids()[m_currentFluidModel].m_colorField = it->second;
 				determineMinMaxValues();
 				m_viewer->updateScalarField();
 			};
@@ -285,11 +320,25 @@ void PartioViewer_GUI_imgui::initParameterGUI()
 			param2->setFct = [this](Real v) { m_viewer->getFluids()[m_currentFluidModel].m_renderMaxValue = v; };
 			imguiParameters::addParam("Visualization", "", param2);
 
-			imguiParameters::imguiFunctionParameter* param3 = new imguiParameters::imguiFunctionParameter();
-			param3->description = "Recompute min and max values for color-coding the color field in the rendering process.";
+			// buttons in one row: rescale, select particle with max./min. value
+			imguiParameters::imguiCustomParameter* param3 = new imguiParameters::imguiCustomParameter();
 			param3->label = "Rescale";
-			param3->readOnly = false;
-			param3->function = [this]() { determineMinMaxValues(); };
+			param3->drawFct = [this]() {
+				if (ImGui::Button("Rescale"))
+					determineMinMaxValues();
+				if (ImGui::IsItemHovered())
+					ImGui::SetTooltip("Recompute min and max values for color-coding the color field in the rendering process.");
+				ImGui::SameLine();
+				if (ImGui::Button("Select max."))
+					selectParticleWithExtremeValue(m_currentFluidModel, true);
+				if (ImGui::IsItemHovered())
+					ImGui::SetTooltip("Select the particle with the maximum value of the color field (key F: focus on it).");
+				ImGui::SameLine();
+				if (ImGui::Button("Select min."))
+					selectParticleWithExtremeValue(m_currentFluidModel, false);
+				if (ImGui::IsItemHovered())
+					ImGui::SetTooltip("Select the particle with the minimum value of the color field (key F: focus on it).");
+			};
 			imguiParameters::addParam("Visualization", "", param3);
 		}
 	}
@@ -317,15 +366,20 @@ void PartioViewer_GUI_imgui::initParameterGUI()
 	iparam->getFct = [this]() -> int { return m_viewer->getFPS(); };
 	iparam->setFct = [this](int v) { m_viewer->setFPS(v); };
 	imguiParameters::addParam("Export", "", iparam);
-
-	PartioViewer_OpenGL::initShaders(m_viewer->getExePath() + "/resources/shaders");
-
-	MiniGL::setClientSceneFunc(std::bind(&PartioViewer_GUI_imgui::renderScene, this));
 }
 
 void PartioViewer_GUI_imgui::renderScene()
 {
 	PartioViewer_OpenGL::renderGrid();
+
+	// camera follows the selected particles: move the rotation center (and with it the camera)
+	if (m_followSelection)
+	{
+		Vector3r center;
+		Real radius;
+		if (getSelectionCenter(center, radius))
+			MiniGL::setRotationCenter(center, false);
+	}
 
 	std::vector<SPH::Fluid>& fluids = m_viewer->getFluids();
 	for (size_t i = 0; i < fluids.size(); i++)
@@ -333,7 +387,7 @@ void PartioViewer_GUI_imgui::renderScene()
 		float fluidColor[4] = { 0.3f, 0.5f, 0.9f, 1.0f };
 		PartioViewer_OpenGL::hsvToRgb(0.61f - 0.1f*i, 0.66f, 0.9f, fluidColor);
 		PartioViewer_OpenGL::render(fluids[i], m_viewer->getParticleRadius(), fluidColor, 
-			fluids[i].m_colorMapType, m_mapColorField2Attr[fluids[i].m_colorField],
+			fluids[i].m_colorMapType, fluids[i].m_colorField,
 			m_viewer->getScalarField(i),
 			fluids[i].m_renderMinValue, fluids[i].m_renderMaxValue, m_viewer->getUsePlane());
 	}
@@ -397,6 +451,10 @@ void PartioViewer_GUI_imgui::render()
 
 void PartioViewer_GUI_imgui::update()
 {
+	// rebuild the parameter GUI if requested (e.g. after the fluid model was changed)
+	if (m_rebuildParameters)
+		createParameters();
+
 	// Start the Dear ImGui frame
 	ImGui_ImplOpenGL3_NewFrame();
 	ImGui_ImplGlfw_NewFrame();
@@ -428,8 +486,13 @@ void PartioViewer_GUI_imgui::selection(const Vector2i &start, const Vector2i &en
 {
 	PartioViewer *viewer = (PartioViewer*)clientData;
 	std::vector<SPH::Fluid>& fluids = viewer->getFluids();
+	const bool singleClick = (start == end);
+	int bestFluid = -1;
+	unsigned int bestIndex = 0;
+	Real bestT = std::numeric_limits<Real>::max();
 	for (size_t i = 0; i < fluids.size(); i++)
 	{
+		fluids[i].selectedParticles.clear();
 		size_t nParticles;
 		if (viewer->getUsePlane())
 			nParticles = fluids[i].visibleParticles.size();
@@ -451,21 +514,158 @@ void PartioViewer_GUI_imgui::selection(const Vector2i &start, const Vector2i &en
 					x[j] = Eigen::Map<const Eigen::Vector3f>(&partioX[3 * j]).cast<Real>();
 			}
 
-			std::vector<unsigned int> hits;
-			fluids[i].selectedParticles.clear();
-			Selection::selectRect(start, end, x.begin(),
-				x.end(),
-				fluids[i].selectedParticles);
-
-			for (int j = 0; j < fluids[i].selectedParticles.size(); j++)
+			if (singleClick)
 			{
+				// single click: find the particle under the mouse pointer
+				// which is nearest to the camera
+				unsigned int hit;
+				Real t;
+				if (Selection::pickParticle(start, x.begin(), x.end() - 1,
+					viewer->getParticleRadius(), hit, t) && (t < bestT))
+				{
+					bestT = t;
+					bestFluid = static_cast<int>(i);
+					bestIndex = viewer->getUsePlane() ? fluids[i].visibleParticles[hit] : hit;
+				}
+			}
+			else
+			{
+				// note: posEnd is inclusive -> pass iterator to last element
+				Selection::selectRect(start, end, x.begin(),
+					x.end() - 1,
+					fluids[i].selectedParticles);
+
 				if (viewer->getUsePlane())
-					fluids[i].selectedParticles[j] = fluids[i].visibleParticles[fluids[i].selectedParticles[j]];
-				else
-					fluids[i].selectedParticles[j] = fluids[i].selectedParticles[j];
+				{
+					for (size_t j = 0; j < fluids[i].selectedParticles.size(); j++)
+						fluids[i].selectedParticles[j] = fluids[i].visibleParticles[fluids[i].selectedParticles[j]];
+				}
 			}
 		}
 	}
+
+	if (singleClick && (bestFluid != -1))
+		fluids[bestFluid].selectedParticles.push_back(bestIndex);
+
+	// track the selection by particle IDs since the particle order can change between frames
+	viewer->updateSelectedParticleIDs();
+}
+
+void PartioViewer_GUI_imgui::selectParticleWithExtremeValue(const unsigned int fluidIndex, const bool selectMax)
+{
+	std::vector<SPH::Fluid>& fluids = m_viewer->getFluids();
+	if ((fluidIndex >= fluids.size()) || (fluids[fluidIndex].partioData == nullptr))
+		return;
+	SPH::Fluid &fluid = fluids[fluidIndex];
+	const unsigned int nParticles = static_cast<unsigned int>(fluid.partioData->numParticles());
+
+	// same values as used for the color-coding (e.g. norm of a vector attribute)
+	const std::vector<float> &values = m_viewer->getScalarField(fluidIndex);
+	if ((nParticles == 0) || (values.size() < nParticles))
+		return;
+
+	// if a plane is used, only the visible particles are considered
+	const bool usePlane = m_viewer->getUsePlane();
+	const unsigned int nCandidates = usePlane ? static_cast<unsigned int>(fluid.visibleParticles.size()) : nParticles;
+	if (nCandidates == 0)
+		return;
+
+	unsigned int best = usePlane ? fluid.visibleParticles[0] : 0;
+	for (unsigned int k = 1; k < nCandidates; k++)
+	{
+		const unsigned int i = usePlane ? fluid.visibleParticles[k] : k;
+		if (selectMax ? (values[i] > values[best]) : (values[i] < values[best]))
+			best = i;
+	}
+
+	// replace the current selection by this particle
+	for (size_t i = 0; i < fluids.size(); i++)
+		fluids[i].selectedParticles.clear();
+	fluid.selectedParticles.push_back(best);
+	// track the selection by particle IDs since the particle order can change between frames
+	m_viewer->updateSelectedParticleIDs();
+
+	Partio::ParticleAttribute attr;
+	fluid.partioData->attributeInfo(fluid.m_colorField, attr);
+	LOG_INFO << (selectMax ? "Max. " : "Min. ") << attr.name << ": " << values[best] << " (particle index: " << best << ")";
+}
+
+bool PartioViewer_GUI_imgui::getSelectionCenter(Vector3r &center, Real &radius)
+{
+	// bounding sphere (center of the bounding box) of all selected particles
+	std::vector<SPH::Fluid>& fluids = m_viewer->getFluids();
+	AlignedBox3r box;
+	box.setEmpty();
+	for (size_t i = 0; i < fluids.size(); i++)
+	{
+		if ((fluids[i].partioData == nullptr) || fluids[i].selectedParticles.empty())
+			continue;
+		Partio::ParticleAttribute posAttr;
+		fluids[i].partioData->attributeInfo(fluids[i].posIndex, posAttr);
+		const unsigned int nParticles = static_cast<unsigned int>(fluids[i].partioData->numParticles());
+		for (size_t j = 0; j < fluids[i].selectedParticles.size(); j++)
+		{
+			const unsigned int index = fluids[i].selectedParticles[j];
+			if (index < nParticles)
+			{
+				const float *x = fluids[i].partioData->data<float>(posAttr, index);
+				box.extend(Vector3r(x[0], x[1], x[2]));
+			}
+		}
+	}
+	if (box.isEmpty())
+		return false;
+	center = box.center();
+	radius = static_cast<Real>(0.5) * box.diagonal().norm();
+	return true;
+}
+
+void PartioViewer_GUI_imgui::focusOnSelection()
+{
+	Vector3r center;
+	Real radius;
+	if (!getSelectionCenter(center, radius))
+	{
+		LOG_INFO << "Focus: no particles selected.";
+		return;
+	}
+
+	// the selection (plus some margin) should fit on the screen,
+	// but the camera should be at least a few particle diameters away
+	const Real particleRadius = m_viewer->getParticleRadius();
+	MiniGL::focusOnSphere(center, radius + particleRadius, static_cast<Real>(30.0) * particleRadius);
+}
+
+void PartioViewer_GUI_imgui::resetRotationCenter()
+{
+	m_followSelection = false;
+	MiniGL::resetRotationCenter();
+}
+
+void PartioViewer_GUI_imgui::createCameraGUI()
+{
+	if (ImGui::Button("Focus on selection"))
+		focusOnSelection();
+	if (ImGui::IsItemHovered())
+		ImGui::SetTooltip("Rotate around the selected particles and move the camera to them (key: F).");
+
+	ImGui::SameLine();
+	if (ImGui::Button("Reset center"))
+		resetRotationCenter();
+	if (ImGui::IsItemHovered())
+		ImGui::SetTooltip("Rotate around the origin again (key: Shift+F).");
+
+	if (ImGui::Checkbox("Follow selection", &m_followSelection))
+	{
+		// center the selection first, then the camera moves along with it
+		if (m_followSelection)
+			focusOnSelection();
+	}
+	if (ImGui::IsItemHovered())
+		ImGui::SetTooltip("The camera follows the selected particles during playback.\nRequires an \"id\" attribute in the partio files.");
+
+	const Vector3r &c = MiniGL::getRotationCenter();
+	ImGui::TextDisabled("Rotation center: (%.3f, %.3f, %.3f)", (double)c[0], (double)c[1], (double)c[2]);
 }
 
 void PartioViewer_GUI_imgui::createSimulationParameterGUI()

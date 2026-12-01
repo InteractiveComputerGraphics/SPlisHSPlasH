@@ -11,10 +11,14 @@ namespace SPH
 	{
 		Partio::ParticlesDataMutable* partioData;
 		std::vector<unsigned int> selectedParticles;
+		/** IDs ("id" attribute) of the selected particles. The order of the particles
+		 * can change from frame to frame, so the selection is tracked by IDs. */
+		std::vector<int> selectedParticleIDs;
 		std::vector<unsigned int> visibleParticles;
 		std::string inputFile;
 		std::string currentFile;
 		unsigned int posIndex;
+		/** Index of the partio attribute used for coloring (not the index in the GUI list). */
 		unsigned int m_colorField;
 		float m_renderMinValue;
 		float m_renderMaxValue;
@@ -91,6 +95,10 @@ namespace SPH
 		void updateBoundingBox();
 		bool updateData();
 		void updateScalarField();
+		/** Store the IDs of the selected particles (call after the selection has changed). */
+		void updateSelectedParticleIDs();
+		/** Determine the indices of the selected particles in the current frame from their IDs. */
+		void updateSelectedParticleIndices(Fluid &fluid);
 
 		void particleInfo();
 		bool nextFrame();

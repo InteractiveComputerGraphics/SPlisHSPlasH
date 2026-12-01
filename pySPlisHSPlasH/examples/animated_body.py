@@ -20,7 +20,7 @@ def main():
     # Create an imgui simulator
     gui = sph.GUI.Simulator_GUI_imgui(base)
     base.setGui(gui)
-    base.setTimeStepCB(time_step_callback)
+    base.addTimeStepCB(time_step_callback)
 
     # Get the scene and add objects
     scene = sph.Exec.SceneConfiguration.getCurrent().getScene()

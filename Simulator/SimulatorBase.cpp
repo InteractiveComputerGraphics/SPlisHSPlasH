@@ -102,7 +102,7 @@ SimulatorBase::SimulatorBase()
 	m_renderMaxValue.resize(1, 5.0);
 	m_visible.resize(1, true);
 	m_particleAttributes = "velocity";
-	m_timeStepCB = nullptr;
+	m_nextTimeStepCBId = 0;
 	m_resetCB = nullptr;
 	m_updateGUI = false;
 	m_currentObjectId = 0;
@@ -136,12 +136,12 @@ void SimulatorBase::initParameters()
 	setDescription(STOP_AT, "Stop simulation at the given time. When the value is negative, the simulation is not stopped.");
 
 	NUM_STEPS_PER_RENDER = createNumericParameter("numberOfStepsPerRenderUpdate", "# time steps / update", &m_numberOfStepsPerRenderUpdate);
-	setGroup(NUM_STEPS_PER_RENDER, "Visualization");
+	setGroup(NUM_STEPS_PER_RENDER, "Visualization|General");
 	setDescription(NUM_STEPS_PER_RENDER, "Number of simulation steps per rendered frame.");
 	static_cast<NumericParameter<unsigned int>*>(getParameter(NUM_STEPS_PER_RENDER))->setMinValue(1);
 
 	RENDER_WALLS = createEnumParameter("renderWalls", "Render walls", &m_renderWalls);
-	setGroup(RENDER_WALLS, "Visualization");
+	setGroup(RENDER_WALLS, "Visualization|General");
 	setDescription(RENDER_WALLS, "Make walls visible/invisible.");
 	EnumParameter *enumParam = static_cast<EnumParameter*>(getParameter(RENDER_WALLS));
 	enumParam->addEnumValue("None", ENUM_WALLS_NONE);
@@ -894,6 +894,28 @@ void SimulatorBase::reset()
 #endif
 }
 
+unsigned int SimulatorBase::addTimeStepCB(std::function<void()> const& callBackFct)
+{
+	const unsigned int id = m_nextTimeStepCBId++;
+	if (callBackFct)
+		m_timeStepCBs.push_back({ id, callBackFct });
+	return id;
+}
+
+void SimulatorBase::removeTimeStepCB(const unsigned int id)
+{
+	m_timeStepCBs.erase(std::remove_if(m_timeStepCBs.begin(), m_timeStepCBs.end(),
+		[id](const std::pair<unsigned int, std::function<void()>>& cb) { return cb.first == id; }), m_timeStepCBs.end());
+}
+
+void SimulatorBase::callTimeStepCBs()
+{
+	// iterate over a copy, so that a callback can add/remove callbacks safely
+	const auto callbacks = m_timeStepCBs;
+	for (const auto& cb : callbacks)
+		cb.second();
+}
+
 void SimulatorBase::singleTimeStep()
 {
 	const unsigned int numSteps = getValue<unsigned int>(SimulatorBase::NUM_STEPS_PER_RENDER);
@@ -963,13 +985,17 @@ void SimulatorBase::timeStep()
 		Simulation::getCurrent()->getDebugTools()->step();
 #endif
 
-		if (m_timeStepCB)
-			m_timeStepCB();
+		callTimeStepCBs();
 
 #ifdef USE_EMBEDDED_PYTHON
 		if (m_scriptObject)
 			m_scriptObject->execStepFct();
 #endif
+
+		// a callback can pause the simulation (e.g. a stop condition in the GUI)
+		// -> do not perform the remaining steps of this render update
+		if (getValue<bool>(SimulatorBase::PAUSE))
+			break;
 	}
 
 	updateScalarField();
@@ -1013,8 +1039,7 @@ bool SimulatorBase::timeStepNoGUI()
 	Simulation::getCurrent()->getDebugTools()->step();
 #endif
 
-	if (m_timeStepCB)
-		m_timeStepCB();
+	callTimeStepCBs();
 
 #ifdef USE_EMBEDDED_PYTHON
 	if (m_scriptObject)

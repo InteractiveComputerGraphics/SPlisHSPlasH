@@ -1,8 +1,8 @@
 #include "common.h"
 
 #include <SPlisHSPlasH/TimeStep.h>
-#include <SPlisHSPlasH/ICSPH/SimulationDataICSPH.h>
-#include <SPlisHSPlasH/ICSPH/TimeStepICSPH.h>
+#include <SPlisHSPlasH/Pressure/ICSPH/SimulationDataICSPH.h>
+#include <SPlisHSPlasH/Pressure/ICSPH/TimeStepICSPH.h>
 
 #include <pybind11/pybind11.h>
 #include <pybind11/eigen.h>

@@ -1,73 +1,73 @@
 set(WCSPH_HEADER_FILES
-	WCSPH/SimulationDataWCSPH.h
-	WCSPH/TimeStepWCSPH.h
+	Pressure/WCSPH/SimulationDataWCSPH.h
+	Pressure/WCSPH/TimeStepWCSPH.h
 	)
 	
 set(WCSPH_SOURCE_FILES
-	WCSPH/SimulationDataWCSPH.cpp
-	WCSPH/TimeStepWCSPH.cpp
+	Pressure/WCSPH/SimulationDataWCSPH.cpp
+	Pressure/WCSPH/TimeStepWCSPH.cpp
 	)		
 	
 set(PCISPH_HEADER_FILES
-	PCISPH/SimulationDataPCISPH.h
-	PCISPH/TimeStepPCISPH.h
+	Pressure/PCISPH/SimulationDataPCISPH.h
+	Pressure/PCISPH/TimeStepPCISPH.h
 	)
 	
 set(PCISPH_SOURCE_FILES
-	PCISPH/SimulationDataPCISPH.cpp
-	PCISPH/TimeStepPCISPH.cpp
+	Pressure/PCISPH/SimulationDataPCISPH.cpp
+	Pressure/PCISPH/TimeStepPCISPH.cpp
 	)
 
 set(PBF_HEADER_FILES
-	PBF/SimulationDataPBF.h
-	PBF/TimeStepPBF.h
-	PBF/TimeIntegration.h
+	Pressure/PBF/SimulationDataPBF.h
+	Pressure/PBF/TimeStepPBF.h
+	Pressure/PBF/TimeIntegration.h
 	)
 	
 set(PBF_SOURCE_FILES
-	PBF/SimulationDataPBF.cpp
-	PBF/TimeStepPBF.cpp
-	PBF/TimeIntegration.cpp
+	Pressure/PBF/SimulationDataPBF.cpp
+	Pressure/PBF/TimeStepPBF.cpp
+	Pressure/PBF/TimeIntegration.cpp
 	)	
 	
 set(IISPH_HEADER_FILES
-	IISPH/SimulationDataIISPH.h
-	IISPH/TimeStepIISPH.h
+	Pressure/IISPH/SimulationDataIISPH.h
+	Pressure/IISPH/TimeStepIISPH.h
 	)
 	
 set(IISPH_SOURCE_FILES
-	IISPH/SimulationDataIISPH.cpp
-	IISPH/TimeStepIISPH.cpp
+	Pressure/IISPH/SimulationDataIISPH.cpp
+	Pressure/IISPH/TimeStepIISPH.cpp
 	)		
 	
 set(DFSPH_HEADER_FILES
-	DFSPH/SimulationDataDFSPH.h
-	DFSPH/TimeStepDFSPH.h
+	Pressure/DFSPH/SimulationDataDFSPH.h
+	Pressure/DFSPH/TimeStepDFSPH.h
 	)
 	
 set(DFSPH_SOURCE_FILES
-	DFSPH/SimulationDataDFSPH.cpp
-	DFSPH/TimeStepDFSPH.cpp
+	Pressure/DFSPH/SimulationDataDFSPH.cpp
+	Pressure/DFSPH/TimeStepDFSPH.cpp
 	)	
 	
 set(PF_HEADER_FILES
-	PF/SimulationDataPF.h
-	PF/TimeStepPF.h
+	Pressure/PF/SimulationDataPF.h
+	Pressure/PF/TimeStepPF.h
 	)
 	
 set(PF_SOURCE_FILES
-	PF/SimulationDataPF.cpp
-	PF/TimeStepPF.cpp
+	Pressure/PF/SimulationDataPF.cpp
+	Pressure/PF/TimeStepPF.cpp
 	)
 	
 set(ICSPH_HEADER_FILES
-	ICSPH/SimulationDataICSPH.h
-	ICSPH/TimeStepICSPH.h
+	Pressure/ICSPH/SimulationDataICSPH.h
+	Pressure/ICSPH/TimeStepICSPH.h
 	)
 	
 set(ICSPH_SOURCE_FILES
-	ICSPH/SimulationDataICSPH.cpp
-	ICSPH/TimeStepICSPH.cpp
+	Pressure/ICSPH/SimulationDataICSPH.cpp
+	Pressure/ICSPH/TimeStepICSPH.cpp
 	)	
 	
 set(SURFACETENSION_HEADER_FILES
@@ -317,20 +317,20 @@ target_link_libraries(SPlisHSPlasH
 	${DISCREGRID_LIBRARIES}
 )
 
-source_group("Header Files\\WCSPH" FILES ${WCSPH_HEADER_FILES})
-source_group("Source Files\\WCSPH" FILES ${WCSPH_SOURCE_FILES})
-source_group("Header Files\\PCISPH" FILES ${PCISPH_HEADER_FILES})
-source_group("Source Files\\PCISPH" FILES ${PCISPH_SOURCE_FILES})
-source_group("Header Files\\PBF" FILES ${PBF_HEADER_FILES})
-source_group("Source Files\\PBF" FILES ${PBF_SOURCE_FILES})
-source_group("Header Files\\IISPH" FILES ${IISPH_HEADER_FILES})
-source_group("Source Files\\IISPH" FILES ${IISPH_SOURCE_FILES})
-source_group("Header Files\\DFSPH" FILES ${DFSPH_HEADER_FILES})
-source_group("Source Files\\DFSPH" FILES ${DFSPH_SOURCE_FILES})
-source_group("Header Files\\PF" FILES ${PF_HEADER_FILES})
-source_group("Source Files\\PF" FILES ${PF_SOURCE_FILES})
-source_group("Header Files\\ICSPH" FILES ${ICSPH_HEADER_FILES})
-source_group("Source Files\\ICSPH" FILES ${ICSPH_SOURCE_FILES})
+source_group("Header Files\\Pressure\\WCSPH" FILES ${WCSPH_HEADER_FILES})
+source_group("Source Files\\Pressure\\WCSPH" FILES ${WCSPH_SOURCE_FILES})
+source_group("Header Files\\Pressure\\PCISPH" FILES ${PCISPH_HEADER_FILES})
+source_group("Source Files\\Pressure\\PCISPH" FILES ${PCISPH_SOURCE_FILES})
+source_group("Header Files\\Pressure\\PBF" FILES ${PBF_HEADER_FILES})
+source_group("Source Files\\Pressure\\PBF" FILES ${PBF_SOURCE_FILES})
+source_group("Header Files\\Pressure\\IISPH" FILES ${IISPH_HEADER_FILES})
+source_group("Source Files\\Pressure\\IISPH" FILES ${IISPH_SOURCE_FILES})
+source_group("Header Files\\Pressure\\DFSPH" FILES ${DFSPH_HEADER_FILES})
+source_group("Source Files\\Pressure\\DFSPH" FILES ${DFSPH_SOURCE_FILES})
+source_group("Header Files\\Pressure\\PF" FILES ${PF_HEADER_FILES})
+source_group("Source Files\\Pressure\\PF" FILES ${PF_SOURCE_FILES})
+source_group("Header Files\\Pressure\\ICSPH" FILES ${ICSPH_HEADER_FILES})
+source_group("Source Files\\Pressure\\ICSPH" FILES ${ICSPH_SOURCE_FILES})
 source_group("Header Files\\Viscosity" FILES ${VISCOSITY_HEADER_FILES})
 source_group("Source Files\\Viscosity" FILES ${VISCOSITY_SOURCE_FILES})
 source_group("Header Files\\SurfaceTension" FILES ${SURFACETENSION_HEADER_FILES})

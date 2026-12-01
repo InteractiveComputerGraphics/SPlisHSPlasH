@@ -231,10 +231,10 @@ void SurfaceTension_Jeske2023::matrixVecProd(const Real *vec, Real *result, void
                 const Vector3f8 vj_old_avx = convertVec_zero(&sim->getNeighborList(fluidModelIndex, fluidModelIndex, i)[j], &model->getVelocity(0), count);
 
 				delta_ai_avx += V_gradW * ((d_mu_rho0 / density_j_avx) * (vi_avx - vj_avx).dot(xixj) / (xixj.squaredNorm() + h2_001));
-                delta_ai_avx -= (vi_avx - vj_avx) * mu_xsph_avx * mass_j_avx/density_j_avx * CubicKernel_AVX::W(xixj) * density_i_avx / dt_avx;
+                delta_ai_avx -= (vi_avx - vj_avx) * mu_xsph_avx * mass_j_avx/density_j_avx * sim->W(xixj) * density_i_avx / dt_avx;
 
-                const Scalarf8 W_cohesion = Scalarf8(10.f/7) * min(CubicKernel_AVX::W(xixj), W_min_avx);
-                const Vector3f8 gradW = CubicKernel_AVX::gradW(xixj);
+                const Scalarf8 W_cohesion = Scalarf8(10.f/7) * min(sim->W(xixj), W_min_avx);
+                const Vector3f8 gradW = sim->gradW(xixj);
                 const Vector3f8 gradW_cohesion = Vector3f8::blend((xixj).squaredNorm() > diameter2_avx, gradW, zero) * Scalarf8(10.f/7) ;
                 const Scalarf8 rhoij_avx = density_i_avx + density_j_avx;
 
@@ -540,8 +540,8 @@ void SurfaceTension_Jeske2023::computeRHS(VectorXr &b, VectorXr &g) {
                 const Scalarf8 densityGrad_j_avx = convert_zero(&sim->getNeighborList(fluidModelIndex, fluidModelIndex, i)[j], &getDensityGrad(0), count);
 
                 // Cohesion
-                const Scalarf8 W_cohesion = Scalarf8(10.f/7) * min(CubicKernel_AVX::W(xixj), W_min_avx);
-                const Vector3f8 gradW = CubicKernel_AVX::gradW(xixj);
+                const Scalarf8 W_cohesion = Scalarf8(10.f/7) * min(sim->W(xixj), W_min_avx);
+                const Vector3f8 gradW = sim->gradW(xixj);
                 const Vector3f8 gradW_cohesion = Vector3f8::blend((xixj).squaredNorm() > diameter2_avx, gradW, zero) * Scalarf8(10.f/7);
 
                 // First order

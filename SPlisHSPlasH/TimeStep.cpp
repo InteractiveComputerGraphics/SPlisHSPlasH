@@ -71,7 +71,7 @@ void TimeStep::computeDensities(const unsigned int fluidModelIndex)
 		{
 			const Vector3r &xi = model->getPosition(i);
 			Real &density = model->getDensity(i);
-			density = model->getVolume(i) * CubicKernel_AVX::W_zero();
+			density = model->getVolume(i) * sim->W_zero();
 
 			Scalarf8 density_avx(0.0f);
 			Vector3f8 xi_avx(xi);
@@ -81,7 +81,7 @@ void TimeStep::computeDensities(const unsigned int fluidModelIndex)
 			//////////////////////////////////////////////////////////////////////////
 			forall_fluid_neighbors_avx(
 				const Scalarf8 Vj_avx = convert_zero(fm_neighbor->getVolume(0), count);
-				density_avx += Vj_avx * CubicKernel_AVX::W(xi_avx - xj_avx);
+				density_avx += Vj_avx * sim->W(xi_avx - xj_avx);
 			);
 
 			//////////////////////////////////////////////////////////////////////////
@@ -91,7 +91,7 @@ void TimeStep::computeDensities(const unsigned int fluidModelIndex)
 			{
 				forall_boundary_neighbors_avx(
 					const Scalarf8 V_avx = convert_zero(&sim->getNeighborList(fluidModelIndex, pid, i)[j], &bm_neighbor->getVolume(0), count);
-					density_avx += V_avx * CubicKernel_AVX::W(xi_avx - xj_avx);
+					density_avx += V_avx * sim->W(xi_avx - xj_avx);
 				);
 				density += density_avx.reduce();
 			}
@@ -542,7 +542,7 @@ void TimeStep::precomputeValues()
 				unsigned int idx = 0;
 				forall_fluid_neighbors_avx(
 					const Scalarf8 Vj_avx = convert_zero(fm_neighbor->getVolume(0), count);
-					precomputed_V_gradW[base + idx] = CubicKernel_AVX::gradW(xi_avx - xj_avx) * Vj_avx;
+					precomputed_V_gradW[base + idx] = sim->gradW(xi_avx - xj_avx) * Vj_avx;
 					idx++;
 				);
 			}

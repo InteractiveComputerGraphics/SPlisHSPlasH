@@ -28,15 +28,26 @@ The scene file format is explained [here.](file_format.md)
 
 ##### Hotkeys
 
-* Space: pause/contiunue simulation
+* Space: pause/continue simulation
 * r: reset simulation
 * w: wireframe rendering of meshes
 * m: recompute min and max values for color-coding the color field in the rendering process
-* i: print all field information of the selected particles to the console
-* s: save current simulation state
-* l: load simulation state (currently only Windows)
-* +: perform a single time step
+* i: print all field information of the selected particles to the log
+* f: focus the camera on the selected particles (the camera rotates around them)
+* Shift+f: reset the rotation center of the camera to the origin
+* Ctrl+s: save current simulation state
+* Ctrl+l: load simulation state (requires file dialog support)
+* Ctrl+w: write the current scene to a scene file
+* \+ (numeric keypad): perform a single time step
 * ESC: exit
+
+##### Mouse
+
+* Left mouse button: select particles (click: particle under the cursor, drag: all particles in a rectangle)
+* Middle mouse button: drag the selected particles
+* Alt/Shift/Ctrl + left mouse button: rotate/move/zoom the camera
+
+The graphical user interface and its tools to analyze a simulation (particle info, plots, statistics, stop conditions, clipping plane, etc.) are described in detail [here](simulator_gui.md).
 
 ## Python bindings 
 

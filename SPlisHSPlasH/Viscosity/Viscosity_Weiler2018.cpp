@@ -144,7 +144,7 @@ void Viscosity_Weiler2018::matrixVecProd(const Real* vec, Real *result, void *us
 					forall_boundary_neighbors_avx(
 						const Vector3f8 vj_avx = convertVec_zero(&sim->getNeighborList(fluidModelIndex, pid, i)[j], &bm_neighbor->getVelocity(0), count);
 						const Vector3f8 xixj = xi_avx - xj_avx;
-						const Vector3f8 gradW = CubicKernel_AVX::gradW(xixj);
+						const Vector3f8 gradW = sim->gradW(xixj);
 						const Scalarf8 Vj_avx = convert_zero(&sim->getNeighborList(fluidModelIndex, pid, i)[j], &bm_neighbor->getVolume(0), count);
 
 						const Vector3f8 a = gradW * (d_mub * (density0_avx * Vj_avx / density_i_avx) * (vi_avx).dot(xixj) / (xixj.squaredNorm() + h2_001));
@@ -489,7 +489,7 @@ void Viscosity_Weiler2018::diagonalMatrixElement(const unsigned int i, Matrix3r 
 	forall_fluid_neighbors_in_same_phase_avx(
 		const Scalarf8 density_j_avx = convert_one(&sim->getNeighborList(fluidModelIndex, fluidModelIndex, i)[j], &model->getDensity(0), count);
 		const Vector3f8 xixj = xi_avx - xj_avx;
-		const Vector3f8 gradW = CubicKernel_AVX::gradW(xixj);
+		const Vector3f8 gradW = sim->gradW(xixj);
 		const Scalarf8 mj_avx = convert_zero(model->getMass(0), count);			// all particles have the same mass
 		Matrix3f8 gradW_xij;
 		dyadicProduct(gradW, xixj, gradW_xij);
@@ -505,7 +505,7 @@ void Viscosity_Weiler2018::diagonalMatrixElement(const unsigned int i, Matrix3r 
 		{
 			forall_boundary_neighbors_avx(
 				const Vector3f8 xixj = xi_avx - xj_avx;
-				const Vector3f8 gradW = CubicKernel_AVX::gradW(xixj);
+				const Vector3f8 gradW = sim->gradW(xixj);
 				const Scalarf8 Vj_avx = convert_zero(&sim->getNeighborList(fluidModelIndex, pid, i)[j], &bm_neighbor->getVolume(0), count);
 				Matrix3f8 gradW_xij;
 				dyadicProduct(gradW, xixj, gradW_xij);

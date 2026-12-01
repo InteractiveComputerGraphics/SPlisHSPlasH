@@ -3,9 +3,9 @@
 //
 #include "common.h"
 
-#include <SPlisHSPlasH/PBF/SimulationDataPBF.h>
-#include <SPlisHSPlasH/PBF/TimeIntegration.h>
-#include <SPlisHSPlasH/PBF/TimeStepPBF.h>
+#include <SPlisHSPlasH/Pressure/PBF/SimulationDataPBF.h>
+#include <SPlisHSPlasH/Pressure/PBF/TimeIntegration.h>
+#include <SPlisHSPlasH/Pressure/PBF/TimeStepPBF.h>
 
 #include <pybind11/pybind11.h>
 

@@ -10,6 +10,7 @@
    
    about
    getting_started
+   simulator_gui
    file_format
    replicability
 

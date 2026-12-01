@@ -89,6 +89,16 @@ namespace SPH
 			virtual ~imguiFunctionParameter() {};
 		};
 
+		/** Parameter with a user-defined GUI: drawFct is called to create the
+		 * imgui widgets (e.g. sliders, radio buttons) at the position of the
+		 * parameter in its group/subgroup. */
+		struct imguiCustomParameter : public imguiParameter
+		{
+			std::function<void()> drawFct;
+			imguiCustomParameter() : imguiParameter() { drawFct = nullptr; }
+			virtual ~imguiCustomParameter() {};
+		};
+
 		static std::string m_format;
 		static Real m_step;
 		static Real m_faststep;
@@ -110,6 +120,7 @@ namespace SPH
 		template<typename T>
 		static void createNumericParameter(imguiParameters::imguiParameter* param, ImGuiInputTextFlags flags, const std::string& helpText);
 		static void createFunctionParameter(imguiParameters::imguiParameter* param, ImGuiInputTextFlags flags, const std::string& helpText);
+		static void createCustomParameter(imguiParameters::imguiParameter* param, ImGuiInputTextFlags flags, const std::string& helpText);
 
 		static void addParam(const std::string& group, const std::string& subgroup, imguiParameter* param);
 		static void addGroup(const std::string& group, const std::string& subgroup);

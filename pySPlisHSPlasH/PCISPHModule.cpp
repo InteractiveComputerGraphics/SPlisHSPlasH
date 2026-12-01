@@ -3,8 +3,8 @@
 //
 #include "common.h"
 
-#include <SPlisHSPlasH/PCISPH/SimulationDataPCISPH.h>
-#include <SPlisHSPlasH/PCISPH/TimeStepPCISPH.h>
+#include <SPlisHSPlasH/Pressure/PCISPH/SimulationDataPCISPH.h>
+#include <SPlisHSPlasH/Pressure/PCISPH/TimeStepPCISPH.h>
 
 #include <pybind11/pybind11.h>
 

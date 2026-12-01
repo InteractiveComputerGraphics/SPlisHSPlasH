@@ -20,6 +20,8 @@ Shader Simulator_OpenGL::m_shader_scalar_map;
 Shader Simulator_OpenGL::m_shader_vector;
 Shader Simulator_OpenGL::m_meshShader;
 GLuint Simulator_OpenGL::m_textureMap = 0;
+Vector4f Simulator_OpenGL::m_clipPlane = Vector4f::Zero();
+float Simulator_OpenGL::m_clipSlab = 0.0f;
 
 
 Simulator_OpenGL::Simulator_OpenGL()
@@ -48,6 +50,8 @@ void Simulator_OpenGL::initShaders(const std::string &shaderPath)
 	m_shader_vector.addUniform("color");
 	m_shader_vector.addUniform("min_scalar");
 	m_shader_vector.addUniform("max_scalar");
+	m_shader_vector.addUniform("clip_plane");
+	m_shader_vector.addUniform("clip_slab");
 	m_shader_vector.end();
 
 	string vertFileScalar = shaderPath + "/vs_points_scalar.glsl";
@@ -62,6 +66,8 @@ void Simulator_OpenGL::initShaders(const std::string &shaderPath)
 	m_shader_scalar.addUniform("color");
 	m_shader_scalar.addUniform("min_scalar");
 	m_shader_scalar.addUniform("max_scalar");
+	m_shader_scalar.addUniform("clip_plane");
+	m_shader_scalar.addUniform("clip_slab");
 	m_shader_scalar.end();
 
 	string fragFileMap = shaderPath + "/fs_points_colormap.glsl";
@@ -76,6 +82,8 @@ void Simulator_OpenGL::initShaders(const std::string &shaderPath)
 	m_shader_scalar_map.addUniform("color");
 	m_shader_scalar_map.addUniform("min_scalar");
 	m_shader_scalar_map.addUniform("max_scalar");
+	m_shader_scalar_map.addUniform("clip_plane");
+	m_shader_scalar_map.addUniform("clip_slab");
 	m_shader_scalar_map.end();
 
 	vertFile = shaderPath + "/vs_smooth.glsl";
@@ -134,6 +142,8 @@ void Simulator_OpenGL::pointShaderBegin(Shader *shader, const Real particleRadiu
 	glUniform1f(shader->getUniform("min_scalar"), (GLfloat)minVal);
 	glUniform1f(shader->getUniform("max_scalar"), (GLfloat)maxVal);
 	glUniform3fv(shader->getUniform("color"), 1, col);
+	glUniform4fv(shader->getUniform("clip_plane"), 1, m_clipPlane.data());
+	glUniform1f(shader->getUniform("clip_slab"), m_clipSlab);
 
 	if (useTexture)
 	{
@@ -179,17 +189,7 @@ void Simulator_OpenGL::renderFluid(FluidModel *model, float *fluidColor,
 	const Real supportRadius = sim->getSupportRadius();
 
 	Shader *shader_scalar = &m_shader_scalar_map;
-	float const *color_map = nullptr;
-	if (colorMapType == 1)
-		color_map = reinterpret_cast<float const*>(colormap_jet);
-	else if (colorMapType == 2)
-		color_map = reinterpret_cast<float const*>(colormap_plasma);
-	else if (colorMapType == 3)
-		color_map = reinterpret_cast<float const*>(colormap_coolwarm);
-	else if (colorMapType == 4)
-		color_map = reinterpret_cast<float const*>(colormap_bwr);
-	else if (colorMapType == 5)
-		color_map = reinterpret_cast<float const*>(colormap_seismic);
+	float const *color_map = getColorMap(colorMapType);
 
 	if (colorMapType == 0)
 		shader_scalar = &m_shader_scalar;
@@ -244,6 +244,42 @@ void Simulator_OpenGL::renderSelectedParticles(FluidModel *model, const std::vec
 		glDisableVertexAttribArray(1);
 		pointShaderEnd(&m_shader_vector);
 	}
+}
+
+float const* Simulator_OpenGL::getColorMap(const unsigned int colorMapType)
+{
+	if (colorMapType == 1)
+		return reinterpret_cast<float const*>(colormap_jet);
+	else if (colorMapType == 2)
+		return reinterpret_cast<float const*>(colormap_plasma);
+	else if (colorMapType == 3)
+		return reinterpret_cast<float const*>(colormap_coolwarm);
+	else if (colorMapType == 4)
+		return reinterpret_cast<float const*>(colormap_bwr);
+	else if (colorMapType == 5)
+		return reinterpret_cast<float const*>(colormap_seismic);
+	return nullptr;
+}
+
+void Simulator_OpenGL::renderParticleSubset(const Vector3r *positions, const unsigned int numPositions,
+	const std::vector<unsigned int> &indices, const float *col, const Real radiusScale)
+{
+	if ((positions == nullptr) || (numPositions == 0) || indices.empty())
+		return;
+
+	Simulation *sim = Simulation::getCurrent();
+	const Real particleRadius = sim->getParticleRadius();
+
+	// constant color: no vector field is supplied, so the attribute has the value 0
+	// and the shader uses the fully saturated color
+	pointShaderBegin(&m_shader_vector, particleRadius * radiusScale, col, 0.0, 1.0);
+	MiniGL::supplyVertices(0, numPositions, &positions[0](0));
+	glDisableVertexAttribArray(1);
+	glVertexAttrib3f(1, 0.0f, 0.0f, 0.0f);
+	MiniGL::supplyFaces(indices.size(), indices.data());
+	glDrawElements(GL_POINTS, (GLsizei)indices.size(), GL_UNSIGNED_INT, (void*)0);
+	glDisableVertexAttribArray(0);
+	pointShaderEnd(&m_shader_vector);
 }
 
 void Simulator_OpenGL::renderBoundaryParticles(BoundaryModel_Akinci2012 *model, const float *col,

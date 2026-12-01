@@ -34,7 +34,7 @@ def main():
     gui = sph.GUI.Simulator_GUI_imgui(base)
     base.setGui(gui)
 
-    base.setTimeStepCB(time_step_callback)
+    base.addTimeStepCB(time_step_callback)
 
     # init the simulation
     base.initSimulation()

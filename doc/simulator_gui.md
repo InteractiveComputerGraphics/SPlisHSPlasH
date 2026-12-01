@@ -103,7 +103,7 @@ The following tools can be found in the tab *Visualization* of the settings wind
 
 The color bar in the lower right corner of the 3D view shows the current color map, the name of the color field and the value range (min., center and max. value). If there are several fluid phases, a color bar is shown for each visible phase. The color bar can be turned off with the option *Color bar* in the section *General*.
 
-<img src="images/gui_color_bar.jpg" width="271" alt="Color bars of two fluid phases with different color fields and color maps.">
+<img src="https://raw.githubusercontent.com/InteractiveComputerGraphics/SPlisHSPlasH/master/doc/images/gui_color_bar.jpg" width="271" alt="Color bars of two fluid phases with different color fields and color maps.">
 
 
 ### Clipping plane
@@ -161,7 +161,7 @@ The particle info window (menu *GUI*) shows information about the selected parti
 * **Plot:** a plot of a particle value over time (see below).
 * **Particle values:** the values of all fields of the selected particles (at most 50 particles). Vectors are shown with their components and their norm, matrices are shown as matrix. If *Show neighbors* is enabled (see [Neighbors](#neighbors)), the number of neighbors and the distance to the nearest neighbor are shown as well.
 
-<img src="images/gui_particle_info.jpg" width="420" alt="Particle info window: simulation time and selection (top), plot of the velocity norm of the selected particle over time (middle) and the values of all fields of the particle including the number of neighbors (bottom).">
+<img src="https://raw.githubusercontent.com/InteractiveComputerGraphics/SPlisHSPlasH/master/doc/images/gui_particle_info.jpg" width="420" alt="Particle info window: simulation time and selection (top), plot of the velocity norm of the selected particle over time (middle) and the values of all fields of the particle including the number of neighbors (bottom).">
 
 
 ### Plot
@@ -174,7 +174,7 @@ The plot shows a field value of a selected particle over the simulation time. Ch
 * *Clear plot*: removes the recorded data of all curves.
 * *Export CSV*: writes the curves to a CSV file (see [CSV export](#csv-export)).
 
-<img src="images/gui_particle_plot.jpg" width="619" alt="Particle plot with three pinned curves: the velocity norm of two particles and the norm of the position of a third particle.">
+<img src="https://raw.githubusercontent.com/InteractiveComputerGraphics/SPlisHSPlasH/master/doc/images/gui_particle_plot.jpg" width="619" alt="Particle plot with three pinned curves: the velocity norm of two particles and the norm of the position of a third particle.">
 
 
 ## Simulation statistics window
@@ -194,7 +194,7 @@ The statistics are recorded while the window is open. If *Record in background* 
 * *Auto-fit*, *Clear*: as for the particle plot.
 * *Export CSV*: writes all recorded quantities (not only the plotted ones) to a CSV file (see [CSV export](#csv-export)).
 
-<img src="images/gui_statistics.jpg" width="371" alt="Simulation statistics window: table with the current, min. and max. values of all recorded quantities (top) and plots of the time step size, the iterations of the pressure and the divergence solver of DFSPH and the average density error (bottom).">
+<img src="https://raw.githubusercontent.com/InteractiveComputerGraphics/SPlisHSPlasH/master/doc/images/gui_statistics.jpg" width="371" alt="Simulation statistics window: table with the current, min. and max. values of all recorded quantities (top) and plots of the time step size, the iterations of the pressure and the divergence solver of DFSPH and the average density error (bottom).">
 
 
 ### Histogram of the color field
@@ -210,7 +210,7 @@ The histogram at the bottom of the statistics window shows the distribution of t
 
 Additionally, the number of values, the mean value, the standard deviation and the min./max. value are shown.
 
-<img src="images/gui_histogram.jpg" width="368" alt="Histogram of the velocity norm of all particles with 50 bins.">
+<img src="https://raw.githubusercontent.com/InteractiveComputerGraphics/SPlisHSPlasH/master/doc/images/gui_histogram.jpg" width="368" alt="Histogram of the velocity norm of all particles with 50 bins.">
 
 
 ## Stop conditions
